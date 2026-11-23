@@ -1,0 +1,443 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, CircleAlert, Archive, ArchiveRestore, Star, Trash2, Pencil } from "lucide-react";
+import type { AccountDTO } from "@/lib/services/dto";
+import { DynamicIcon, COLOR_CLASSES, ACCOUNT_ICONS, COLOR_TOKENS } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Modal } from "@/components/ui/modal";
+import { MoneyText } from "@/components/ui/money-text";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Wallet } from "lucide-react";
+import {
+  createAccountAction,
+  updateAccountAction,
+  adjustInitialBalanceAction,
+  archiveAccountAction,
+  setDefaultAccountAction,
+  deleteAccountAction,
+} from "@/app/(app)/accounts/actions";
+
+const TYPE_LABELS: Record<string, string> = {
+  CASH: "Cash",
+  BANK: "Bank",
+  EWALLET: "E-wallet",
+  SAVINGS: "Savings",
+  OTHER: "Other",
+};
+
+export function AccountsManager({
+  accounts,
+  balances,
+  defaultAccountId,
+  locale,
+}: {
+  accounts: AccountDTO[];
+  balances: Record<string, string>;
+  defaultAccountId: string | null;
+  locale: string;
+}) {
+  const router = useRouter();
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<AccountDTO | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<AccountDTO | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const active = accounts.filter((a) => !a.archived);
+  const archived = accounts.filter((a) => a.archived);
+
+  async function run(action: () => Promise<{ ok: boolean; error?: string }>) {
+    setError(null);
+    setPending(true);
+    const result = await action();
+    setPending(false);
+    if (!result.ok) {
+      setError(result.error ?? "Something went wrong.");
+      return false;
+    }
+    router.refresh();
+    return true;
+  }
+
+  return (
+    <div>
+      {error && (
+        <p role="alert" className="mb-4 flex items-start gap-2 rounded-sm border-2 border-danger bg-surface p-3 text-sm font-medium">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {error}
+        </p>
+      )}
+      <Button onClick={() => setCreating(true)}>
+        <Plus className="size-5" aria-hidden /> Add account
+      </Button>
+
+      {active.length === 0 ? (
+        <div className="mt-6">
+          <EmptyState
+            icon={Wallet}
+            title="Add your first wallet"
+            description="Cash, bank, e-wallet — record where your money is so Dompetin can track it."
+          />
+        </div>
+      ) : (
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {active.map((account) => (
+            <AccountCard
+              key={account.id}
+              account={account}
+              balance={balances[account.id] ?? "0"}
+              locale={locale}
+              isDefault={account.id === defaultAccountId}
+              pending={pending}
+              onEdit={() => setEditing(account)}
+              onSetDefault={() => run(() => setDefaultAccountAction(account.id))}
+              onArchive={() => run(() => archiveAccountAction(account.id, true))}
+              onDelete={() => setConfirmDelete(account)}
+            />
+          ))}
+        </ul>
+      )}
+
+      {archived.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-display text-xl font-bold">Archived</h2>
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {archived.map((account) => (
+              <li key={account.id} className="rounded-sm border-2 border-border bg-muted p-4">
+                <p className="font-bold">{account.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {TYPE_LABELS[account.type]} · {account.currency}
+                </p>
+                <Button
+                  variant="secondary"
+                  className="mt-3"
+                  loading={pending}
+                  onClick={() => run(() => archiveAccountAction(account.id, false))}
+                >
+                  <ArchiveRestore className="size-4" aria-hidden /> Unarchive
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Modal open={creating} onClose={() => setCreating(false)} title="New account">
+        <AccountForm
+          pending={pending}
+          onSubmit={async (input) => {
+            const ok = await run(() => createAccountAction(input));
+            if (ok) setCreating(false);
+          }}
+        />
+      </Modal>
+
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Edit account">
+        {editing && (
+          <EditAccountForm
+            account={editing}
+            pending={pending}
+            onSubmit={async (input) => {
+              const ok = await run(() => updateAccountAction({ id: editing.id, ...input }));
+              if (ok) setEditing(null);
+            }}
+            onAdjustBalance={async (amount) => {
+              const ok = await run(() => adjustInitialBalanceAction(editing.id, amount));
+              if (ok) setEditing(null);
+            }}
+          />
+        )}
+      </Modal>
+
+      <Modal open={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title="Delete account?">
+        {confirmDelete && (
+          <div>
+            <p className="text-sm">
+              Delete <strong>{confirmDelete.name}</strong>? Only accounts with no transactions can
+              be deleted. Otherwise, archive it to keep the history.
+            </p>
+            <div className="mt-4 flex gap-3">
+              <Button variant="secondary" onClick={() => setConfirmDelete(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                loading={pending}
+                onClick={async () => {
+                  const ok = await run(() => deleteAccountAction(confirmDelete.id));
+                  if (ok) setConfirmDelete(null);
+                }}
+              >
+                Delete
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+function AccountCard({
+  account,
+  balance,
+  locale,
+  isDefault,
+  pending,
+  onEdit,
+  onSetDefault,
+  onArchive,
+  onDelete,
+}: {
+  account: AccountDTO;
+  balance: string;
+  locale: string;
+  isDefault: boolean;
+  pending: boolean;
+  onEdit: () => void;
+  onSetDefault: () => void;
+  onArchive: () => void;
+  onDelete: () => void;
+}) {
+  const negative = BigInt(balance) < 0n;
+  return (
+    <li className="rounded-sm border-2 border-border bg-surface p-4 shadow-md">
+      <div className="flex items-center gap-3">
+        <span className={`flex size-10 items-center justify-center rounded-sm border-2 border-border ${COLOR_CLASSES[account.color] ?? "bg-muted"}`}>
+          <DynamicIcon name={account.icon} className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-bold">{account.name}</p>
+          <p className="text-xs text-muted-foreground">
+            {TYPE_LABELS[account.type]} · {account.currency}
+          </p>
+        </div>
+        {isDefault && (
+          <span className="ml-auto rounded-sm border-2 border-border bg-primary px-2 py-0.5 text-xs font-bold uppercase">
+            Default
+          </span>
+        )}
+      </div>
+      <p className={`mt-3 text-2xl ${negative ? "text-danger" : ""}`}>
+        <MoneyText minor={balance} currency={account.currency} locale={locale} />
+        {negative && <span className="ml-2 text-xs font-bold uppercase">Overdrawn</span>}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-1">
+        <IconAction label="Edit" onClick={onEdit} icon={Pencil} />
+        {!isDefault && <IconAction label="Make default" onClick={onSetDefault} icon={Star} disabled={pending} />}
+        <IconAction label="Archive" onClick={onArchive} icon={Archive} disabled={pending} />
+        <IconAction label="Delete" onClick={onDelete} icon={Trash2} />
+      </div>
+    </li>
+  );
+}
+
+function IconAction({
+  label,
+  onClick,
+  icon: Icon,
+  disabled,
+}: {
+  label: string;
+  onClick: () => void;
+  icon: React.ComponentType<{ className?: string }>;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={label}
+      aria-label={label}
+      className="flex size-11 items-center justify-center rounded-sm border-2 border-border bg-surface shadow-sm hover:bg-muted active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
+    >
+      <Icon className="size-4" />
+    </button>
+  );
+}
+
+function AccountForm({
+  pending,
+  onSubmit,
+}: {
+  pending: boolean;
+  onSubmit: (input: {
+    name: string;
+    type: string;
+    currency: string;
+    initialBalance: string;
+    color: string;
+    icon: string;
+  }) => void;
+}) {
+  const [name, setName] = useState("");
+  const [type, setType] = useState("CASH");
+  const [currency, setCurrency] = useState("IDR");
+  const [initialBalance, setInitialBalance] = useState("0");
+  const [color, setColor] = useState("yellow");
+  const [icon, setIcon] = useState("wallet");
+
+  return (
+    <form
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        onSubmit({ name, type, currency, initialBalance, color, icon });
+      }}
+      className="flex flex-col gap-4"
+      noValidate
+    >
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="acc-name">Name</Label>
+        <Input id="acc-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="acc-type">Type</Label>
+          <Select id="acc-type" value={type} onChange={(e) => setType(e.target.value)}>
+            {Object.entries(TYPE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="acc-currency">Currency</Label>
+          <Select id="acc-currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <option value="IDR">IDR</option>
+            <option value="USD">USD</option>
+          </Select>
+        </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="acc-balance">Initial balance</Label>
+        <Input id="acc-balance" inputMode="decimal" required value={initialBalance} onChange={(e) => setInitialBalance(e.target.value)} />
+      </div>
+      <ColorIconPicker color={color} icon={icon} onColor={setColor} onIcon={setIcon} />
+      <Button type="submit" loading={pending} className="w-full">
+        Create account
+      </Button>
+    </form>
+  );
+}
+
+function EditAccountForm({
+  account,
+  pending,
+  onSubmit,
+  onAdjustBalance,
+}: {
+  account: AccountDTO;
+  pending: boolean;
+  onSubmit: (input: { name: string; type: string; color: string; icon: string }) => void;
+  onAdjustBalance: (amount: string) => void;
+}) {
+  const [name, setName] = useState(account.name);
+  const [type, setType] = useState<string>(account.type);
+  const [color, setColor] = useState(account.color);
+  const [icon, setIcon] = useState(account.icon);
+  const [balance, setBalance] = useState("");
+
+  return (
+    <div className="flex flex-col gap-4">
+      <form
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          onSubmit({ name, type, color, icon });
+        }}
+        className="flex flex-col gap-4"
+        noValidate
+      >
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="edit-name">Name</Label>
+          <Input id="edit-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="edit-type">Type</Label>
+          <Select id="edit-type" value={type} onChange={(e) => setType(e.target.value)}>
+            {Object.entries(TYPE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <ColorIconPicker color={color} icon={icon} onColor={setColor} onIcon={setIcon} />
+        <Button type="submit" loading={pending} className="w-full">
+          Save changes
+        </Button>
+      </form>
+      <form
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          onAdjustBalance(balance);
+        }}
+        className="flex flex-col gap-2 border-t-2 border-border pt-4"
+        noValidate
+      >
+        <Label htmlFor="edit-balance">Adjust initial balance ({account.currency})</Label>
+        <div className="flex gap-2">
+          <Input id="edit-balance" inputMode="decimal" required placeholder="New initial balance" value={balance} onChange={(e) => setBalance(e.target.value)} />
+          <Button type="submit" variant="secondary" loading={pending}>
+            Adjust
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Currency cannot be changed after creation. Current balance stays derived from history.
+        </p>
+      </form>
+    </div>
+  );
+}
+
+function ColorIconPicker({
+  color,
+  icon,
+  onColor,
+  onIcon,
+}: {
+  color: string;
+  icon: string;
+  onColor: (c: string) => void;
+  onIcon: (i: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-sm font-bold">Color & icon</span>
+      <div className="flex flex-wrap gap-2">
+        {COLOR_TOKENS.map((token) => (
+          <button
+            key={token}
+            type="button"
+            aria-label={`Color ${token}`}
+            aria-pressed={color === token}
+            onClick={() => onColor(token)}
+            className={`size-9 rounded-sm border-2 border-border ${COLOR_CLASSES[token]} ${color === token ? "shadow-sm ring-2 ring-foreground ring-offset-2" : ""}`}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {ACCOUNT_ICONS.map((name) => {
+          return (
+            <button
+              key={name}
+              type="button"
+              aria-label={`Icon ${name}`}
+              aria-pressed={icon === name}
+              onClick={() => onIcon(name)}
+              className={`flex size-11 items-center justify-center rounded-sm border-2 border-border ${icon === name ? "bg-primary shadow-sm" : "bg-surface hover:bg-muted"}`}
+            >
+              <DynamicIcon name={name} className="size-5" />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

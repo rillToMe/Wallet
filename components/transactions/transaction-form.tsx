@@ -1,0 +1,231 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { CircleAlert } from "lucide-react";
+import type { AccountDTO, CategoryDTO, TransactionDTO } from "@/lib/services/dto";
+import { DynamicIcon, COLOR_CLASSES } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { SegmentedControl } from "@/components/ui/segmented";
+import type { ActionResult } from "@/app/(app)/accounts/actions";
+
+export interface TransactionFormInput {
+  type: "INCOME" | "EXPENSE" | "TRANSFER";
+  amount: string;
+  accountId: string;
+  toAccountId?: string;
+  categoryId?: string | null;
+  transactionDate: string;
+  description?: string;
+  isRefund?: boolean;
+  refundOfId?: string | null;
+}
+
+export function TransactionForm({
+  accounts,
+  categories,
+  defaultAccountId,
+  recentExpenses,
+  initial,
+  submitLabel,
+  onSubmit,
+  onDone,
+}: {
+  accounts: AccountDTO[];
+  categories: CategoryDTO[];
+  defaultAccountId: string | null;
+  recentExpenses: TransactionDTO[];
+  initial?: TransactionDTO;
+  submitLabel: string;
+  onSubmit: (input: TransactionFormInput) => Promise<ActionResult<TransactionDTO>>;
+  onDone: () => void;
+}) {
+  const [type, setType] = useState<TransactionFormInput["type"]>(initial?.type ?? "EXPENSE");
+  const [amount, setAmount] = useState(
+    initial ? formatInitialAmount(initial) : "",
+  );
+  const [accountId, setAccountId] = useState(initial?.accountId ?? defaultAccountId ?? accounts[0]?.id ?? "");
+  const [toAccountId, setToAccountId] = useState(initial?.toAccountId ?? "");
+  const [categoryId, setCategoryId] = useState<string | null>(initial?.categoryId ?? null);
+  const [date, setDate] = useState(initial?.transactionDate ?? new Date().toISOString().slice(0, 10));
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [isRefund, setIsRefund] = useState(initial ? BigInt(initial.amountMinor) < 0n : false);
+  const [refundOfId, setRefundOfId] = useState<string | null>(initial?.refundOfId ?? null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const kind = type === "INCOME" ? "INCOME" : "EXPENSE";
+  const visibleCategories = categories.filter((c) => c.kind === kind && !c.archived);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (pending) return;
+    setError(null);
+    setPending(true);
+    const input: TransactionFormInput = {
+      type,
+      amount,
+      accountId,
+      transactionDate: date,
+      description: description || undefined,
+      ...(type === "TRANSFER"
+        ? { toAccountId }
+        : { categoryId, isRefund: type === "EXPENSE" ? isRefund : false, refundOfId }),
+    };
+    const result = await onSubmit(input);
+    setPending(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    onDone();
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+      {error && (
+        <p role="alert" className="flex items-start gap-2 rounded-sm border-2 border-danger p-3 text-sm font-medium">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {error}
+        </p>
+      )}
+      <SegmentedControl
+        ariaLabel="Transaction type"
+        value={type}
+        onChange={(v) => {
+          setType(v);
+          setCategoryId(null);
+        }}
+        options={[
+          { value: "EXPENSE", label: "Expense" },
+          { value: "INCOME", label: "Income" },
+          { value: "TRANSFER", label: "Transfer" },
+        ]}
+      />
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="tx-amount">Amount</Label>
+        <Input
+          id="tx-amount"
+          inputMode="decimal"
+          autoFocus
+          required
+          placeholder="0"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          className="font-display text-2xl font-bold"
+        />
+      </div>
+      {type === "EXPENSE" && (
+        <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+          <input
+            type="checkbox"
+            checked={isRefund}
+            onChange={(e) => setIsRefund(e.target.checked)}
+            className="size-5 accent-[#111111]"
+          />
+          This is a refund
+        </label>
+      )}
+      {type === "EXPENSE" && isRefund && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="tx-refund-of">Original expense</Label>
+          <Select
+            id="tx-refund-of"
+            required
+            value={refundOfId ?? ""}
+            onChange={(e) => setRefundOfId(e.target.value || null)}
+          >
+            <option value="">Select…</option>
+            {recentExpenses.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.transactionDate} — {t.description || t.categoryName || "Expense"}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="tx-account">{type === "TRANSFER" ? "From account" : "Account"}</Label>
+        <Select id="tx-account" required value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name} ({a.currency})
+            </option>
+          ))}
+        </Select>
+      </div>
+      {type === "TRANSFER" && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="tx-to-account">To account</Label>
+          <Select id="tx-to-account" required value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}>
+            <option value="">Select…</option>
+            {accounts
+              .filter((a) => a.id !== accountId)
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.currency})
+                </option>
+              ))}
+          </Select>
+        </div>
+      )}
+      {type !== "TRANSFER" && !(type === "EXPENSE" && isRefund) && (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-bold">Category</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {visibleCategories.map((c) => {
+              const selected = categoryId === c.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setCategoryId(selected ? null : c.id)}
+                  className={`flex min-h-11 flex-col items-center gap-1 rounded-sm border-2 p-2 text-xs font-bold ${
+                    selected ? "border-border bg-primary shadow-sm" : "border-border bg-surface hover:bg-muted"
+                  }`}
+                >
+                  <span className={`flex size-7 items-center justify-center rounded-sm border-2 border-border ${COLOR_CLASSES[c.color] ?? "bg-muted"}`}>
+                    <DynamicIcon name={c.icon} className="size-4" />
+                  </span>
+                  <span className="line-clamp-2 text-center">{c.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="tx-date">Date</Label>
+          <Input id="tx-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="tx-description">Note (optional)</Label>
+          <Input
+            id="tx-description"
+            maxLength={200}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </div>
+      </div>
+      <Button type="submit" loading={pending} className="w-full">
+        {submitLabel}
+      </Button>
+    </form>
+  );
+}
+
+function formatInitialAmount(t: TransactionDTO): string {
+  const minor = BigInt(t.amountMinor);
+  const abs = minor < 0n ? -minor : minor;
+  if (t.currency === "USD") {
+    const whole = abs / 100n;
+    const cents = (abs % 100n).toString().padStart(2, "0");
+    return `${whole}.${cents}`;
+  }
+  return abs.toString();
+}

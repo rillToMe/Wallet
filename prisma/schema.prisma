@@ -1,0 +1,409 @@
+// Dompetin schema — normative source: PRD.md §17.
+// Money: BigInt minor units + currency (IDR exponent 0, USD exponent 2).
+// Balances are derived from the ledger; there is intentionally no balance column.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountType {
+  CASH
+  BANK
+  EWALLET
+  SAVINGS
+  OTHER
+}
+
+enum CategoryKind {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum BudgetPeriodType {
+  MONTHLY
+  WEEKLY
+  CUSTOM
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum RecurringFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum RecurringStatus {
+  ACTIVE
+  PAUSED
+}
+
+enum DebtDirection {
+  I_OWE
+  OWED_TO_ME
+}
+
+enum DebtStatus {
+  OPEN
+  SETTLED
+  ARCHIVED
+}
+
+enum WeekStart {
+  MONDAY
+  SUNDAY
+}
+
+enum Theme {
+  LIGHT
+  DARK
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  baseCurrency        String    @default("IDR")
+  locale              String    @default("id-ID")
+  timezone            String    @default("Asia/Jakarta")
+  weekStart           WeekStart @default(MONDAY)
+  dateFormat          String    @default("dd/MM/yyyy")
+  theme               Theme     @default(LIGHT)
+  defaultAccountId    String?
+  nextIncomeDate      DateTime? @db.Date
+  expectedIncomeMinor BigInt?
+  emergencyFundMinor  BigInt    @default(0)
+  dailyBaselineMinor  BigInt?
+  onboardingCompleted Boolean   @default(false)
+
+  accounts       Account[]
+  categories     Category[]
+  transactions   Transaction[]
+  budgets        Budget[]
+  goals          SavingsGoal[]
+  recurringRules RecurringRule[]
+  bills          Bill[]
+  debts          Debt[]
+  fxRates        FxRate[]
+  emailVerified  Boolean         @default(false)
+  image          String?
+  authsessions   AuthSession[]
+  authaccounts   AuthAccount[]
+
+  @@map("User")
+}
+
+model Account {
+  id                  String      @id @default(cuid())
+  userId              String
+  name                String
+  type                AccountType
+  currency            String
+  initialBalanceMinor BigInt
+  color               String      @default("yellow")
+  icon                String      @default("wallet")
+  archivedAt          DateTime?   @db.Timestamptz
+  createdAt           DateTime    @default(now()) @db.Timestamptz
+  updatedAt           DateTime    @updatedAt @db.Timestamptz
+
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]   @relation("TransactionAccount")
+  incoming     Transaction[]   @relation("TransactionDestination")
+  recurring    RecurringRule[]
+  bills        Bill[]
+
+  @@index([userId])
+}
+
+model Category {
+  id         String       @id @default(cuid())
+  userId     String
+  name       String
+  kind       CategoryKind
+  icon       String
+  color      String
+  isDefault  Boolean      @default(false)
+  archivedAt DateTime?    @db.Timestamptz
+  createdAt  DateTime     @default(now()) @db.Timestamptz
+  updatedAt  DateTime     @updatedAt @db.Timestamptz
+
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+  recurring    RecurringRule[]
+  bills        Bill[]
+
+  @@unique([userId, name, kind])
+  @@index([userId])
+}
+
+model Transaction {
+  id              String          @id @default(cuid())
+  userId          String
+  type            TransactionType
+  // Unsigned except refunds (negative EXPENSE, PRD §15.4)
+  amountMinor     BigInt
+  currency        String
+  accountId       String
+  toAccountId     String?
+  toAmountMinor   BigInt?
+  fxRate          Decimal?        @db.Decimal(20, 10)
+  categoryId      String?
+  description     String?
+  merchant        String?
+  notes           String?
+  transactionDate DateTime        @db.Date
+  refundOfId      String?
+  recurringRuleId String?
+  occurrenceDate  DateTime?       @db.Date
+  createdAt       DateTime        @default(now()) @db.Timestamptz
+  updatedAt       DateTime        @updatedAt @db.Timestamptz
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account       Account        @relation("TransactionAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  toAccount     Account?       @relation("TransactionDestination", fields: [toAccountId], references: [id], onDelete: Restrict)
+  category      Category?      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  refundOf      Transaction?   @relation("Refunds", fields: [refundOfId], references: [id], onDelete: SetNull)
+  refunds       Transaction[]  @relation("Refunds")
+  recurringRule RecurringRule? @relation(fields: [recurringRuleId], references: [id], onDelete: SetNull)
+  billPayments  BillPayment[]
+  debtPayments  DebtPayment[]
+
+  @@unique([recurringRuleId, occurrenceDate])
+  @@index([userId, transactionDate])
+  @@index([accountId, transactionDate])
+  @@index([categoryId, transactionDate])
+  @@index([toAccountId, transactionDate])
+}
+
+model Budget {
+  id          String           @id @default(cuid())
+  userId      String
+  categoryId  String?
+  periodType  BudgetPeriodType
+  anchorDate  DateTime         @db.Date
+  endDate     DateTime         @db.Date
+  amountMinor BigInt
+  currency    String
+  createdAt   DateTime         @default(now()) @db.Timestamptz
+  updatedAt   DateTime         @updatedAt @db.Timestamptz
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  // Overall-budget uniqueness (categoryId IS NULL) enforced via partial unique
+  // index in migration — Postgres treats NULLs as distinct in plain uniques.
+  @@unique([userId, categoryId, periodType, anchorDate])
+  @@index([userId, anchorDate])
+}
+
+model SavingsGoal {
+  id          String     @id @default(cuid())
+  userId      String
+  name        String
+  targetMinor BigInt
+  currency    String
+  deadline    DateTime?  @db.Date
+  priority    Int        @default(2)
+  description String?
+  status      GoalStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now()) @db.Timestamptz
+  updatedAt   DateTime   @updatedAt @db.Timestamptz
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries GoalEntry[]
+
+  @@index([userId, status])
+}
+
+model GoalEntry {
+  id          String   @id @default(cuid())
+  goalId      String
+  // Signed: contributions positive, withdrawals negative (PRD §15.7)
+  amountMinor BigInt
+  entryDate   DateTime @db.Date
+  note        String?
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  goal SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, entryDate])
+}
+
+model RecurringRule {
+  id          String             @id @default(cuid())
+  userId      String
+  type        TransactionType
+  amountMinor BigInt?
+  currency    String
+  categoryId  String?
+  accountId   String
+  frequency   RecurringFrequency
+  startDate   DateTime           @db.Date
+  endDate     DateTime?          @db.Date
+  status      RecurringStatus    @default(ACTIVE)
+  autoPost    Boolean            @default(false)
+  description String?
+  createdAt   DateTime           @default(now()) @db.Timestamptz
+  updatedAt   DateTime           @updatedAt @db.Timestamptz
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category     Category?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  transactions Transaction[]
+  bills        Bill[]
+
+  @@index([userId, status])
+}
+
+model Bill {
+  id              String   @id @default(cuid())
+  userId          String
+  title           String
+  amountMinor     BigInt
+  currency        String
+  dueDate         DateTime @db.Date
+  categoryId      String?
+  accountId       String?
+  notes           String?
+  recurringRuleId String?
+  createdAt       DateTime @default(now()) @db.Timestamptz
+  updatedAt       DateTime @updatedAt @db.Timestamptz
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category?      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  account       Account?       @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  recurringRule RecurringRule? @relation(fields: [recurringRuleId], references: [id], onDelete: SetNull)
+  payments      BillPayment[]
+
+  @@index([userId, dueDate])
+}
+
+model BillPayment {
+  id            String   @id @default(cuid())
+  billId        String
+  dueDate       DateTime @db.Date
+  transactionId String?
+  amountMinor   BigInt
+  paidAt        DateTime @default(now()) @db.Timestamptz
+
+  bill        Bill         @relation(fields: [billId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@unique([billId, dueDate])
+}
+
+model Debt {
+  id             String        @id @default(cuid())
+  userId         String
+  direction      DebtDirection
+  person         String
+  principalMinor BigInt
+  currency       String
+  dueDate        DateTime?     @db.Date
+  notes          String?
+  status         DebtStatus    @default(OPEN)
+  createdAt      DateTime      @default(now()) @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @db.Timestamptz
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments DebtPayment[]
+
+  @@index([userId, status])
+}
+
+model DebtPayment {
+  id            String   @id @default(cuid())
+  debtId        String
+  amountMinor   BigInt
+  paymentDate   DateTime @db.Date
+  transactionId String?
+  note          String?
+  createdAt     DateTime @default(now()) @db.Timestamptz
+
+  debt        Debt         @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([debtId, paymentDate])
+}
+
+model FxRate {
+  id           String   @id @default(cuid())
+  userId       String
+  fromCurrency String
+  toCurrency   String
+  rate         Decimal  @db.Decimal(20, 10)
+  asOfDate     DateTime @db.Date
+  createdAt    DateTime @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, fromCurrency, toCurrency, asOfDate])
+}
+
+model AuthSession {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("AuthSession")
+}
+
+model AuthAccount {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("AuthAccount")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("Verification")
+}
