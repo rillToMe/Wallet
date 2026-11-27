@@ -18,7 +18,9 @@ export async function upsertRate(userId: string, input: z.infer<typeof fxRateSch
   if (input.fromCurrency === input.toCurrency) {
     throw new ServiceError("VALIDATION", "Currencies must differ");
   }
-  const rateScaled = parseRateScaled(input.rate);
+  let rateScaled: bigint;
+  try { rateScaled = parseRateScaled(input.rate); }
+  catch { throw new ServiceError("VALIDATION", "Enter a positive exchange rate with at most ten decimal places"); }
   const rate = rateScaled.toString().padStart(11, "0");
   const decimal = `${rate.slice(0, -10)}.${rate.slice(-10)}`;
   await prisma.fxRate.upsert({

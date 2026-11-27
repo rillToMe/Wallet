@@ -1,6 +1,43 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Profile photos with Cloudflare R2
+
+The `/profile` page manages personal details and profile photos. Click or tap the avatar to choose a photo; a valid selection uploads automatically. A pencil overlay appears on hover or keyboard focus and stays visible on touch devices. Photo uploads require a private [Cloudflare R2 bucket](https://developers.cloudflare.com/r2/get-started/) and an R2 API token with Object Read & Write access limited to that bucket.
+
+Set these server-only variables in `.env` locally and in your deployment environment:
+
+```dotenv
+R2_ACCOUNT_ID="your-cloudflare-account-id"
+R2_ACCESS_KEY_ID="your-r2-access-key-id"
+R2_SECRET_ACCESS_KEY="your-r2-secret-access-key"
+R2_BUCKET_NAME="your-private-bucket-name"
+```
+
+`R2_BUCKET` is also accepted when `R2_BUCKET_NAME` is absent or empty. Restart the app after changing these variables. No public bucket, `r2.dev` URL, public CDN, or browser CORS policy is needed: the server handles uploads and serves photos through the authenticated `/api/profile/photo` endpoint. Keep real credentials out of Git and client-side environment variables.
+
+The app accepts JPEG, PNG and WebP images up to 2 MiB and 16 megapixels. It crops photos to a 256×256 square, strips source metadata and stores WebP. A replacement uploads the new photo, commits the new reference and the previous object's deletion job in one database transaction, then deletes the previous object before returning. Removal and account deletion use the same queue. Failed deletions remain in PostgreSQL with exponential retry delays from one minute to one hour, including after account deletion or server restart. Photo uploads are limited to five attempts per user per minute within one server process.
+
+Without R2 configuration, personal details remain editable and the photo upload controls show an unavailable state. Configure R2 to enable photo changes; the app does not store photo bytes in PostgreSQL or on local disk.
+
+## Reusable file lifecycle
+
+`lib/storage/files.ts` provides `replaceStoredFile`, `removeStoredFile` and `cleanupStoredFiles` for files of any type. Feature services validate bytes, enforce ownership and supply the file prefix, extension and content type. The commit callback receives a Prisma transaction and the generated object key/version; it updates the owning record and returns `{ previousKey, value }`. Keys are unique and immutable. Only return an old key when that file is no longer referenced; shared files need their own reference checks.
+
+Before upload, the helper records cleanup for the new object with a one-hour grace period. A successful commit cancels that job. Failed or interrupted uploads therefore remain eligible for cleanup, including ambiguous upload responses. R2 calls run outside database transactions. Each worker claims a job for one minute, and deletions are idempotent. Cleanup records deliberately have no cascading user foreign key, so account deletion cannot erase unfinished work.
+
+Authenticated app responses automatically process up to 20 due jobs in the background. For deployments with little traffic, schedule this command every minute using the deployment's scheduler:
+
+```bash
+bun run storage:cleanup
+```
+
+The command processes one batch, prints deletion/failure counts and exits nonzero when deletion fails. Pending jobs survive unavailable R2 or database connections. Upload crashes can leave temporary objects for the one-hour grace period; successful replacements normally leave one stored photo. Existing untracked objects from older versions are not deleted automatically.
+
+Apply `bunx prisma migrate deploy` before running the updated app. Migration `20261127100000_file_deletions` only adds the cleanup table and indexes; existing user and financial rows stay intact. To roll back application code, deploy the previous version and leave this table in place until its queued jobs have drained.
+
 ## Getting Started
+
+This app is self-hosted. Settings does not include application-level JSON backup or restore.
 
 First, run the development server:
 

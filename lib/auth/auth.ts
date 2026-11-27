@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import bcrypt from "bcryptjs";
 import { prisma } from "../db/prisma";
@@ -33,8 +34,15 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        before: async (user) => ({ data: { ...user, image: null } }),
         after: async (user) => {
           await seedDefaultCategories(user.id);
+        },
+      },
+      update: {
+        before: async (user) => {
+          if (user.image !== undefined) throw new APIError("BAD_REQUEST", { message: "Use the profile photo form to update your photo." });
+          return { data: user };
         },
       },
     },

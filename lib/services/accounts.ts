@@ -1,4 +1,5 @@
 import { prisma } from "../db/prisma";
+import { serializableTransaction } from "../db/transaction";
 import { parseMinorUnits } from "../domain/money";
 import { ServiceError } from "./errors";
 import type { z } from "zod";
@@ -25,8 +26,9 @@ export async function createAccount(
   input: z.infer<typeof createAccountSchema>,
 ) {
   const initialBalanceMinor = parseMinorUnits(input.initialBalance, input.currency);
-  const count = await prisma.account.count({ where: { userId } });
-  const account = await prisma.account.create({
+  return serializableTransaction(async (tx) => {
+  const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+  const account = await tx.account.create({
     data: {
       userId,
       name: input.name,
@@ -37,13 +39,14 @@ export async function createAccount(
       icon: input.icon,
     },
   });
-  if (count === 0) {
-    await prisma.user.update({
+  if (!user.defaultAccountId) {
+    await tx.user.update({
       where: { id: userId },
       data: { defaultAccountId: account.id },
     });
   }
   return account;
+  });
 }
 
 export async function updateAccount(
@@ -75,19 +78,7 @@ export async function setAccountArchived(userId: string, id: string, archived: b
   if (archived) {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (user.defaultAccountId === id) {
-      const replacement = await prisma.account.findFirst({
-        where: { userId, archivedAt: null, id: { not: id } },
-      });
-      if (!replacement) {
-        throw new ServiceError(
-          "VALIDATION",
-          "Choose another default account before archiving this one",
-        );
-      }
-      await prisma.user.update({
-        where: { id: userId },
-        data: { defaultAccountId: replacement.id },
-      });
+      throw new ServiceError("VALIDATION", "Choose another default account before archiving this one");
     }
   }
   return prisma.account.update({
@@ -119,12 +110,13 @@ export async function deleteAccount(userId: string, id: string) {
     );
   }
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  const replacement = user.defaultAccountId === id ? await prisma.account.findFirst({ where: { userId, id: { not: id }, archivedAt: null }, orderBy: { createdAt: "asc" } }) : null;
   await prisma.$transaction([
     ...(user.defaultAccountId === id
       ? [
           prisma.user.update({
             where: { id: userId },
-            data: { defaultAccountId: null },
+            data: { defaultAccountId: replacement?.id ?? null },
           }),
         ]
       : []),

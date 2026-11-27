@@ -4,6 +4,8 @@
  * a rate is never invented. Conversion truncates toward zero at minor precision.
  */
 
+import { CURRENCIES, isCurrency } from "./money";
+
 export const RATE_SCALE = 10n ** 10n;
 
 export interface StoredRate {
@@ -49,14 +51,17 @@ export function convertMinor(
   to: string,
   rates: readonly StoredRate[],
 ): bigint | null {
+  if (!isCurrency(from) || !isCurrency(to)) throw new Error("Unsupported currency");
   if (from === to) return amountMinor;
+  const sourceScale = 10n ** BigInt(CURRENCIES[from].exponent);
+  const targetScale = 10n ** BigInt(CURRENCIES[to].exponent);
   const direct = latestRate(rates, from, to);
   if (direct) {
-    return (amountMinor * direct.rateScaled) / RATE_SCALE;
+    return (amountMinor * direct.rateScaled * targetScale) / (RATE_SCALE * sourceScale);
   }
   const inverse = latestRate(rates, to, from);
   if (inverse) {
-    return (amountMinor * RATE_SCALE) / inverse.rateScaled;
+    return (amountMinor * RATE_SCALE * targetScale) / (inverse.rateScaled * sourceScale);
   }
   return null;
 }

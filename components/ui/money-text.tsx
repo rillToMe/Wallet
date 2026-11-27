@@ -6,15 +6,15 @@ export function MoneyText({
   locale,
   className = "",
 }: {
-  minor: bigint | string;
+  minor: bigint | string | null;
   currency: string;
   locale: string;
   className?: string;
 }) {
   const value = typeof minor === "string" ? BigInt(minor) : minor;
   return (
-    <span className={`font-display font-bold tabular-nums ${className}`}>
-      {formatMoney(value, currency as Currency, locale)}
+    <span className={`font-display font-bold tabular-nums [overflow-wrap:anywhere] ${className}`}>
+      {value === null ? "N/A" : formatMoney(value, currency as Currency, locale)}
     </span>
   );
 }

@@ -7,6 +7,7 @@ if (testUrl) process.env.DATABASE_URL = testUrl;
 const { prisma } = await import("../db/prisma");
 const accounts = await import("./accounts");
 const transactions = await import("./transactions");
+const categories = await import("./categories");
 const { accountBalances } = await import("../domain/balances");
 const { periodTotals } = await import("../domain/period");
 const { ServiceError } = await import("./errors");
@@ -159,6 +160,86 @@ describeDb("services integration (test database)", () => {
         isRefund: false,
       }),
     ).rejects.toMatchObject({ code: "VALIDATION" });
+  });
+
+  it("adds income only to the selected wallet without changing opening balances", async () => {
+    const wallets = await prisma.account.findMany({ where: { userId: userA } });
+    const before = await prisma.transaction.findMany({ where: { userId: userA } });
+    const balancesBefore = accountBalances(wallets, before);
+    const income = await transactions.createTransaction(userA, {
+      type: "INCOME",
+      amount: "25000",
+      accountId: accountB,
+      transactionDate: date,
+    });
+
+    try {
+      const after = await prisma.transaction.findMany({ where: { userId: userA } });
+      const balancesAfter = accountBalances(wallets, after);
+      expect(income).toMatchObject({ type: "INCOME", currency: "IDR", amountMinor: 25000n, accountId: accountB, categoryId: null });
+      expect(balancesAfter.get(accountB)).toBe((balancesBefore.get(accountB) ?? 0n) + 25000n);
+      expect(balancesAfter.get(accountA)).toBe(balancesBefore.get(accountA));
+      const updatedWallets = await prisma.account.findMany({ where: { userId: userA } });
+      expect(updatedWallets.map((wallet) => [wallet.id, wallet.initialBalanceMinor]).sort()).toEqual(wallets.map((wallet) => [wallet.id, wallet.initialBalanceMinor]).sort());
+      const start = new Date(Date.UTC(2026, 10, 1));
+      const end = new Date(Date.UTC(2026, 10, 30));
+      expect(periodTotals(after, start, end).income - periodTotals(before, start, end).income).toBe(25000n);
+      expect(periodTotals(after, start, end).expenses).toBe(periodTotals(before, start, end).expenses);
+    } finally {
+      await transactions.deleteTransaction(userA, income.id);
+    }
+  });
+
+  it("adds USD income with exact cents and rejects invalid or inaccessible deposits", async () => {
+    const wallet = await accounts.createAccount(userA, {
+      name: "Income in USD",
+      type: "BANK",
+      currency: "USD",
+      initialBalance: "3.25",
+      color: "green",
+      icon: "landmark",
+    });
+    const input = { type: "INCOME" as const, amount: "10.75", accountId: wallet.id, transactionDate: date };
+
+    try {
+      await expect(transactions.createTransaction(userB, input)).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(transactions.createTransaction(userA, { ...input, amount: "0" })).rejects.toMatchObject({ code: "VALIDATION" });
+      await expect(transactions.createTransaction(userA, { ...input, amount: "-10" })).rejects.toThrow();
+      await expect(transactions.createTransaction(userA, { ...input, amount: "10.755" })).rejects.toThrow();
+      const income = await transactions.createTransaction(userA, input);
+      expect(income.amountMinor).toBe(1075n);
+      const entries = await prisma.transaction.findMany({ where: { accountId: wallet.id } });
+      expect(accountBalances([wallet], entries).get(wallet.id)).toBe(1400n);
+      expect(entries).toHaveLength(1);
+      await accounts.setAccountArchived(userA, wallet.id, true);
+      await expect(transactions.createTransaction(userA, input)).rejects.toMatchObject({ code: "VALIDATION" });
+      expect(await prisma.transaction.count({ where: { accountId: wallet.id } })).toBe(1);
+    } finally {
+      await prisma.transaction.deleteMany({ where: { userId: userA, accountId: wallet.id } });
+      await accounts.deleteAccount(userA, wallet.id);
+    }
+  });
+
+  it("reassigns categories atomically and rejects foreign ownership (AC-18)", async () => {
+    const source = await categories.saveCategory(userA, { name: "Temporary", kind: "EXPENSE", icon: "shapes", color: "yellow" });
+    const entry = await transactions.createTransaction(userA, { type: "EXPENSE", accountId: accountA, amount: "100", categoryId: source.id, transactionDate: date, isRefund: false });
+    await expect(categories.deleteCategory(userB, source.id, expenseCategory)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(categories.deleteCategory(userA, source.id)).rejects.toMatchObject({ code: "CONFLICT" });
+    await categories.deleteCategory(userA, source.id, expenseCategory);
+    expect((await transactions.getTransaction(userA, entry.id)).categoryId).toBe(expenseCategory);
+    await transactions.deleteTransaction(userA, entry.id);
+  });
+
+  it("supports unlinked refunds and editing a linked refund without counting itself", async () => {
+    const original = await transactions.createTransaction(userA, { type: "EXPENSE", accountId: accountA, amount: "100", transactionDate: date, isRefund: false });
+    const refund = await transactions.createTransaction(userA, { type: "EXPENSE", accountId: accountA, amount: "100", refundOfId: original.id, transactionDate: date, isRefund: true });
+    await expect(transactions.updateTransaction(userA, refund.id, { type: "EXPENSE", accountId: accountA, amount: "100", refundOfId: original.id, transactionDate: date, isRefund: true })).resolves.toMatchObject({ amountMinor: -100n });
+    await expect(transactions.updateTransaction(userA, original.id, { type: "EXPENSE", accountId: accountA, amount: "50", transactionDate: date, isRefund: false })).rejects.toMatchObject({ code: "VALIDATION" });
+    await transactions.deleteTransaction(userA, refund.id);
+    await transactions.deleteTransaction(userA, original.id);
+    const standalone = await transactions.createTransaction(userA, { type: "EXPENSE", accountId: accountA, amount: "100", transactionDate: date, isRefund: true });
+    expect(standalone.amountMinor).toBe(-100n);
+    await transactions.deleteTransaction(userA, standalone.id);
   });
 
   it("enforces refund limits and nets refunds against expenses", async () => {

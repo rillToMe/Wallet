@@ -15,9 +15,13 @@ import { createTransactionAction } from "@/app/(app)/transactions/actions";
 
 interface QuickAddContextValue {
   openQuickAdd: () => void;
+  openAddMoney: () => void;
 }
 
-const QuickAddContext = createContext<QuickAddContextValue>({ openQuickAdd: () => {} });
+const QuickAddContext = createContext<QuickAddContextValue>({
+  openQuickAdd: () => {},
+  openAddMoney: () => {},
+});
 
 export const useQuickAdd = () => useContext(QuickAddContext);
 
@@ -27,15 +31,20 @@ export function QuickAddProvider({
   defaultAccountId,
   recentExpenses,
   children,
+  timezone,
+  locale,
 }: {
   accounts: AccountDTO[];
   categories: CategoryDTO[];
   defaultAccountId: string | null;
   recentExpenses: TransactionDTO[];
   children: ReactNode;
+  timezone: string;
+  locale: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const openQuickAdd = useCallback(() => setOpen(true), []);
+  const [mode, setMode] = useState<"transaction" | "income" | null>(null);
+  const openQuickAdd = useCallback(() => setMode("transaction"), []);
+  const openAddMoney = useCallback(() => setMode("income"), []);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -53,30 +62,43 @@ export function QuickAddProvider({
       }
       if (document.querySelector("dialog[open]")) return;
       e.preventDefault();
-      setOpen(true);
+      setMode("transaction");
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   return (
-    <QuickAddContext.Provider value={{ openQuickAdd }}>
+    <QuickAddContext.Provider value={{ openQuickAdd, openAddMoney }}>
       {children}
-      <Modal open={open} onClose={() => setOpen(false)} title="Add transaction">
+      <Modal open={mode !== null} onClose={() => setMode(null)} title={mode === "income" ? "Add money" : "Add transaction"}>
         {accounts.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Create an account first — transactions need a wallet.
           </p>
         ) : (
-          <TransactionForm
-            accounts={accounts}
-            categories={categories}
-            defaultAccountId={defaultAccountId}
-            recentExpenses={recentExpenses}
-            submitLabel="Save"
-            onSubmit={createTransactionAction}
-            onDone={() => setOpen(false)}
-          />
+          mode !== null && (
+            <>
+              {mode === "income" && (
+                <p className="mb-4 text-sm text-muted-foreground">
+                  Choose a wallet and enter the amount received. This will be recorded as income.
+                </p>
+              )}
+              <TransactionForm
+                key={mode}
+                accounts={accounts}
+                categories={categories}
+                defaultAccountId={defaultAccountId}
+                recentExpenses={recentExpenses}
+                incomeOnly={mode === "income"}
+                submitLabel={mode === "income" ? "Add money" : "Save"}
+                onSubmit={createTransactionAction}
+                onDone={() => setMode(null)}
+                timezone={timezone}
+                locale={locale}
+              />
+            </>
+          )
         )}
       </Modal>
     </QuickAddContext.Provider>

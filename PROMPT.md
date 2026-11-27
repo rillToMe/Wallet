@@ -449,6 +449,10 @@ Do not introduce microservices.
 
 Do not install dependencies without a reason.
 
+Personal profile fields and photo controls belong to `/profile`; app preferences belong to `/settings`. The avatar opens the photo picker and uploads a valid selection automatically; do not add separate photo save/remove controls. Profile photos use the private Cloudflare R2 integration documented in AGENTS.md and README.md. Keep storage credentials on the server, validate and normalize uploaded image bytes, and authorize photo downloads by the current session. Use the reusable file lifecycle in `lib/storage/files.ts` for replacements and removals: commit references and cleanup jobs atomically, delete retired objects immediately, and keep failed cleanup in the durable queue. Feature services enforce ownership; never retire a still-referenced or foreign object. Scheduled cleanup uses `bun run storage:cleanup`.
+
+The application is self-hosted. Application-level JSON backup and restore, including their Settings section and API, were removed by product decision. Do not reintroduce them unless requested.
+
 ---
 
 # 8. DATA AND SECURITY

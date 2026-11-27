@@ -8,13 +8,16 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { PeriodSelector } from "@/components/dashboard/period-selector";
 import { AddTransactionButton } from "@/components/dashboard/add-button";
+import { BudgetCard } from "@/components/budgets/budget-card";
+import { GoalCard } from "@/components/goals/goal-card";
+import { PklCard } from "@/components/pkl/pkl-card";
 
-const PRESETS: PeriodPreset[] = ["this-month", "last-month", "last-30d"];
+const PRESETS: PeriodPreset[] = ["this-month", "last-month", "last-30d", "custom"];
 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string }>;
+  searchParams: Promise<{ period?: string; from?: string; to?: string }>;
 }) {
   const session = await getSession();
   const userId = session!.user.id;
@@ -23,8 +26,8 @@ export default async function DashboardPage({
     ? (params.period as PeriodPreset)
     : "this-month";
 
-  const data = await getDashboardData(userId, preset);
-  const netNegative = BigInt(data.net) < 0n;
+  const data = await getDashboardData(userId, preset, params);
+  const netNegative = data.net !== null && BigInt(data.net) < 0n;
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-8">
@@ -77,11 +80,12 @@ export default async function DashboardPage({
                 View accounts <ArrowUpRight className="size-4" aria-hidden />
               </Link>
             </div>
-            <div className="grid gap-4 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-1">
+            <div className="lg:col-span-5"><PklCard data={data.pkl} /></div>
+          </section>
+          <section className="mt-6 grid gap-4 sm:grid-cols-3">
               <StatCard label={`Income · ${data.periodLabel}`} minor={data.income} currency={data.baseCurrency} locale={data.locale} icon={TrendingUp} tone="bg-accent" />
               <StatCard label={`Expenses · ${data.periodLabel}`} minor={data.expenses} currency={data.baseCurrency} locale={data.locale} icon={TrendingDown} tone="bg-secondary" />
               <StatCard label="Net cash flow" minor={data.net} currency={data.baseCurrency} locale={data.locale} icon={Scale} tone={netNegative ? "bg-danger" : "bg-success"} />
-            </div>
           </section>
 
           <section className="mt-6 grid gap-4 lg:grid-cols-12">
@@ -90,7 +94,7 @@ export default async function DashboardPage({
                 <h2 className="font-display text-xl font-bold">Spending by category</h2>
                 <span className="text-xs text-muted-foreground">{data.periodLabel}</span>
               </div>
-              {data.categories.length === 0 ? (
+              {!data.categoriesAvailable ? <p className="mt-4 text-sm">N/A — add missing exchange rates in Settings.</p> : data.categories.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">
                   No expenses in this period yet.
                 </p>
@@ -151,6 +155,16 @@ export default async function DashboardPage({
               )}
             </div>
           </section>
+          <section className="mt-8">
+            <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-display text-xl font-bold">Monthly budgets</h2><Link href="/budgets" className="inline-flex min-h-11 items-center font-bold underline">Manage budgets</Link></div>
+            <div className="grid gap-4 md:grid-cols-2">{data.budgets.map((budget) => <BudgetCard key={budget.id} budget={budget} locale={data.locale} />)}</div>
+            {data.budgets.length === 0 && <p>No monthly budget yet. Set a budget to track your spending.</p>}
+          </section>
+          <section className="mt-8">
+            <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-display text-xl font-bold">Savings goals</h2><Link href="/goals" className="inline-flex min-h-11 items-center font-bold underline">Manage goals</Link></div>
+            <div className="grid gap-4 md:grid-cols-3">{data.goals.map((goal) => <GoalCard key={goal.id} goal={goal} locale={data.locale} />)}</div>
+            {data.goals.length === 0 && <p>No active savings goals yet.</p>}
+          </section>
         </>
       )}
     </main>
@@ -166,7 +180,7 @@ function StatCard({
   tone,
 }: {
   label: string;
-  minor: string;
+  minor: string | null;
   currency: string;
   locale: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -179,7 +193,7 @@ function StatCard({
         {label}
       </p>
       <p className="mt-1 text-2xl">
-        <MoneyText minor={minor} currency={currency} locale={locale} />
+        {minor === null ? "N/A" : <MoneyText minor={minor} currency={currency} locale={locale} />}
       </p>
     </div>
   );

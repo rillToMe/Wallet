@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, CircleAlert, Archive, ArchiveRestore, Star, Trash2, Pencil } from "lucide-react";
+import Link from "next/link";
+import { Plus, CircleAlert, Archive, ArchiveRestore, Star, Trash2, Pencil, BanknoteArrowUp } from "lucide-react";
 import type { AccountDTO } from "@/lib/services/dto";
 import { DynamicIcon, COLOR_CLASSES, ACCOUNT_ICONS, COLOR_TOKENS } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
@@ -11,8 +12,10 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/ui/modal";
 import { MoneyText } from "@/components/ui/money-text";
+import { MoneyInput } from "@/components/ui/money-input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Wallet } from "lucide-react";
+import { useQuickAdd } from "@/components/transactions/quick-add";
 import {
   createAccountAction,
   updateAccountAction,
@@ -42,6 +45,7 @@ export function AccountsManager({
   locale: string;
 }) {
   const router = useRouter();
+  const { openAddMoney } = useQuickAdd();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AccountDTO | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AccountDTO | null>(null);
@@ -72,9 +76,14 @@ export function AccountsManager({
           {error}
         </p>
       )}
-      <Button onClick={() => setCreating(true)}>
-        <Plus className="size-5" aria-hidden /> Add account
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={openAddMoney} disabled={active.length === 0}>
+          <BanknoteArrowUp className="size-5" aria-hidden /> Add money
+        </Button>
+        <Button variant="secondary" onClick={() => setCreating(true)}>
+          <Plus className="size-5" aria-hidden /> Add account
+        </Button>
+      </div>
 
       {active.length === 0 ? (
         <div className="mt-6">
@@ -109,7 +118,7 @@ export function AccountsManager({
           <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {archived.map((account) => (
               <li key={account.id} className="rounded-sm border-2 border-border bg-muted p-4">
-                <p className="font-bold">{account.name}</p>
+                <Link href={`/accounts/${account.id}`} className="inline-flex min-h-11 items-center font-bold underline">{account.name}</Link>
                 <p className="text-sm text-muted-foreground">
                   {TYPE_LABELS[account.type]} · {account.currency}
                 </p>
@@ -129,6 +138,7 @@ export function AccountsManager({
 
       <Modal open={creating} onClose={() => setCreating(false)} title="New account">
         <AccountForm
+          locale={locale}
           pending={pending}
           onSubmit={async (input) => {
             const ok = await run(() => createAccountAction(input));
@@ -141,6 +151,7 @@ export function AccountsManager({
         {editing && (
           <EditAccountForm
             account={editing}
+            locale={locale}
             pending={pending}
             onSubmit={async (input) => {
               const ok = await run(() => updateAccountAction({ id: editing.id, ...input }));
@@ -212,7 +223,7 @@ function AccountCard({
           <DynamicIcon name={account.icon} className="size-5" />
         </span>
         <div className="min-w-0">
-          <p className="truncate font-bold">{account.name}</p>
+          <Link href={`/accounts/${account.id}`} className="inline-flex min-h-11 items-center break-words font-bold underline">{account.name}</Link>
           <p className="text-xs text-muted-foreground">
             {TYPE_LABELS[account.type]} · {account.currency}
           </p>
@@ -263,9 +274,11 @@ function IconAction({
 }
 
 function AccountForm({
+  locale,
   pending,
   onSubmit,
 }: {
+  locale: string;
   pending: boolean;
   onSubmit: (input: {
     name: string;
@@ -317,7 +330,7 @@ function AccountForm({
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="acc-balance">Initial balance</Label>
-        <Input id="acc-balance" inputMode="decimal" required value={initialBalance} onChange={(e) => setInitialBalance(e.target.value)} />
+        <MoneyInput id="acc-balance" locale={locale} required value={initialBalance} onValueChange={setInitialBalance} />
       </div>
       <ColorIconPicker color={color} icon={icon} onColor={setColor} onIcon={setIcon} />
       <Button type="submit" loading={pending} className="w-full">
@@ -329,11 +342,13 @@ function AccountForm({
 
 function EditAccountForm({
   account,
+  locale,
   pending,
   onSubmit,
   onAdjustBalance,
 }: {
   account: AccountDTO;
+  locale: string;
   pending: boolean;
   onSubmit: (input: { name: string; type: string; color: string; icon: string }) => void;
   onAdjustBalance: (amount: string) => void;
@@ -383,7 +398,7 @@ function EditAccountForm({
       >
         <Label htmlFor="edit-balance">Adjust initial balance ({account.currency})</Label>
         <div className="flex gap-2">
-          <Input id="edit-balance" inputMode="decimal" required placeholder="New initial balance" value={balance} onChange={(e) => setBalance(e.target.value)} />
+          <MoneyInput id="edit-balance" locale={locale} required placeholder="New initial balance" value={balance} onValueChange={setBalance} />
           <Button type="submit" variant="secondary" loading={pending}>
             Adjust
           </Button>

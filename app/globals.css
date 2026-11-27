@@ -23,6 +23,7 @@
   --muted-foreground: #57534e;
 }
 
+:root:has([data-theme="dark"]),
 [data-theme="dark"] {
   --background: #111111;
   --foreground: #fffdf5;
@@ -67,7 +68,63 @@
   --radius-full: 9999px;
 }
 
+@utility scrollbar-brutal {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) var(--muted);
+
+  @supports selector(::-webkit-scrollbar) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+
+    &::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: var(--muted);
+      border-left: 2px solid var(--border);
+    }
+
+    &::-webkit-scrollbar-thumb {
+      min-height: 44px;
+      background: var(--primary);
+      border: 2px solid var(--border);
+      border-radius: 4px;
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    &::-webkit-scrollbar-button {
+      display: none;
+    }
+
+    &::-webkit-scrollbar-corner {
+      background: var(--muted);
+    }
+  }
+
+  @media (forced-colors: active) {
+    scrollbar-color: auto;
+
+    &::-webkit-scrollbar,
+    &::-webkit-scrollbar-track,
+    &::-webkit-scrollbar-thumb,
+    &::-webkit-scrollbar-button,
+    &::-webkit-scrollbar-corner {
+      all: revert;
+    }
+  }
+}
+
 @layer base {
+  * {
+    @apply scrollbar-brutal;
+  }
+
   body {
     background: var(--background);
     color: var(--foreground);

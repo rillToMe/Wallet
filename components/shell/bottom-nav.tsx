@@ -8,7 +8,7 @@ import { shippedNavItems } from "@/lib/nav";
 import { Modal } from "@/components/ui/modal";
 import { useQuickAdd } from "@/components/transactions/quick-add";
 
-const PRIMARY = ["/", "/transactions", "/accounts"];
+const PRIMARY = ["/", "/transactions", "/pkl"];
 
 export function BottomNav() {
   const pathname = usePathname();

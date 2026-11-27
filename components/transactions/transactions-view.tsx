@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, SearchX, CircleAlert, ArrowLeftRight } from "lucide-react";
+import { Search, SearchX, CircleAlert, ArrowLeftRight, SlidersHorizontal, Plus } from "lucide-react";
 import type { AccountDTO, CategoryDTO, TransactionDTO } from "@/lib/services/dto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MoneyText } from "@/components/ui/money-text";
+import { FieldGroup } from "@/components/ui/field";
 import { TransactionRow } from "./transaction-row";
 import { TransactionForm } from "./transaction-form";
 import { useQuickAdd } from "./quick-add";
@@ -26,6 +27,7 @@ interface Filters {
   from?: string;
   to?: string;
   q?: string;
+  sort?: "date-desc" | "date-asc" | "amount-desc" | "amount-asc";
 }
 
 export function TransactionsView({
@@ -36,6 +38,7 @@ export function TransactionsView({
   defaultAccountId,
   recentExpenses,
   locale,
+  timezone,
 }: {
   initialItems: TransactionDTO[];
   initialCursor: string | null;
@@ -44,12 +47,14 @@ export function TransactionsView({
   defaultAccountId: string | null;
   recentExpenses: TransactionDTO[];
   locale: string;
+  timezone: string;
 }) {
   const router = useRouter();
   const { openQuickAdd } = useQuickAdd();
   const [items, setItems] = useState(initialItems);
   const [cursor, setCursor] = useState(initialCursor);
   const [filters, setFilters] = useState<Filters>({});
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,12 +98,13 @@ export function TransactionsView({
     setFilters((prev) => ({ ...prev, [key]: value || undefined }));
   }
 
-  const hasFilters = Object.values(filters).some(Boolean) || search !== "";
+  const activeFilterCount = Object.entries(filters).filter(([key, value]) => value && (key !== "sort" || value !== "date-desc")).length;
+  const hasFilters = activeFilterCount > 0 || search !== "";
 
   return (
     <div>
-      <div className="flex flex-col gap-3">
-        <div className="relative">
+      <div className="flex items-center gap-3">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
             type="search"
@@ -109,35 +115,76 @@ export function TransactionsView({
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-          <Select aria-label="Filter by type" value={filters.type ?? ""} onChange={(e) => setFilter("type", e.target.value)}>
-            <option value="">All types</option>
-            <option value="INCOME">Income</option>
-            <option value="EXPENSE">Expense</option>
-            <option value="TRANSFER">Transfer</option>
-          </Select>
-          <Select aria-label="Filter by account" value={filters.accountId ?? ""} onChange={(e) => setFilter("accountId", e.target.value)}>
-            <option value="">All accounts</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </Select>
-          <Select aria-label="Filter by category" value={filters.categoryId ?? ""} onChange={(e) => setFilter("categoryId", e.target.value)}>
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-          <Input type="date" aria-label="From date" value={filters.from ?? ""} onChange={(e) => setFilter("from", e.target.value)} />
-          <Input type="date" aria-label="To date" value={filters.to ?? ""} onChange={(e) => setFilter("to", e.target.value)} />
+        <div className="hidden shrink-0 md:block">
+          <Button type="button" onClick={openQuickAdd}>
+            <Plus className="size-5" aria-hidden />
+            Add transaction
+          </Button>
         </div>
+        <Button
+          type="button"
+          variant={activeFilterCount > 0 ? "primary" : "secondary"}
+          className="shrink-0"
+          aria-label={`Filter data${activeFilterCount > 0 ? `, ${activeFilterCount} active filter${activeFilterCount === 1 ? "" : "s"}` : ""}`}
+          aria-haspopup="dialog"
+          aria-expanded={filtersOpen}
+          title="Filter data"
+          onClick={() => setFiltersOpen(true)}
+        >
+          <SlidersHorizontal className="size-5" aria-hidden />
+          <span className="hidden sm:inline">Filter data</span>
+          {activeFilterCount > 0 && <span aria-hidden className="flex size-6 items-center justify-center rounded-sm border-2 border-border bg-surface text-xs text-foreground">{activeFilterCount}</span>}
+        </Button>
       </div>
 
-      {error && (
+      <Modal open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter transactions">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FieldGroup label="Type">
+            <Select aria-label="Filter by type" value={filters.type ?? ""} onChange={(e) => setFilter("type", e.target.value)}>
+              <option value="">All types</option>
+              <option value="INCOME">Income</option>
+              <option value="EXPENSE">Expense</option>
+              <option value="TRANSFER">Transfer</option>
+            </Select>
+          </FieldGroup>
+          <FieldGroup label="Account">
+            <Select aria-label="Filter by account" value={filters.accountId ?? ""} onChange={(e) => setFilter("accountId", e.target.value)}>
+              <option value="">All accounts</option>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </Select>
+          </FieldGroup>
+          <FieldGroup label="Category">
+            <Select aria-label="Filter by category" value={filters.categoryId ?? ""} onChange={(e) => setFilter("categoryId", e.target.value)}>
+              <option value="">All categories</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </Select>
+          </FieldGroup>
+          <FieldGroup label="Sort by">
+            <Select aria-label="Sort transactions" value={filters.sort ?? "date-desc"} onChange={(event) => setFilter("sort", event.target.value)}><option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option><option value="amount-desc">Amount: high to low (per currency)</option><option value="amount-asc">Amount: low to high (per currency)</option></Select>
+          </FieldGroup>
+          <FieldGroup label="From date">
+            <Input type="date" aria-label="From date" className="min-w-0" value={filters.from ?? ""} onChange={(e) => setFilter("from", e.target.value)} />
+          </FieldGroup>
+          <FieldGroup label="To date">
+            <Input type="date" aria-label="To date" className="min-w-0" value={filters.to ?? ""} onChange={(e) => setFilter("to", e.target.value)} />
+          </FieldGroup>
+        </div>
+        {error && <p role="alert" className="mt-4 flex items-start gap-2 text-sm font-medium"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{error}</p>}
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <Button variant="secondary" disabled={activeFilterCount === 0} onClick={() => { setFilters({}); setError(null); }}>Reset filters</Button>
+          <Button onClick={() => setFiltersOpen(false)}>View results</Button>
+        </div>
+      </Modal>
+
+      {error && !filtersOpen && (
         <p role="alert" className="mt-4 flex items-start gap-2 rounded-sm border-2 border-danger bg-surface p-3 text-sm font-medium">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           {error}
@@ -167,7 +214,7 @@ export function TransactionsView({
             <EmptyState
               icon={ArrowLeftRight}
               title="Record your first transaction"
-              description="Press N or use the button below. An expense takes two fields: amount and save."
+              description="Use the button below. An expense takes two fields: amount and save."
               action={<Button onClick={openQuickAdd}>Add transaction</Button>}
             />
           )}
@@ -296,6 +343,8 @@ export function TransactionsView({
             accounts={accounts}
             categories={categories}
             defaultAccountId={defaultAccountId}
+            timezone={timezone}
+            locale={locale}
             recentExpenses={recentExpenses}
             initial={detail}
             submitLabel="Save changes"

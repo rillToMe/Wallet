@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
@@ -22,9 +23,11 @@ const TIMEZONES = [
 export function OnboardingForm({
   defaultCurrency,
   defaultTimezone,
+  locale,
 }: {
   defaultCurrency: string;
   defaultTimezone: string;
+  locale: string;
 }) {
   const [baseCurrency, setBaseCurrency] = useState(defaultCurrency);
   const [timezone, setTimezone] = useState(defaultTimezone);
@@ -33,6 +36,8 @@ export function OnboardingForm({
   const [initialBalance, setInitialBalance] = useState("0");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [nextIncomeDate, setNextIncomeDate] = useState("");
+  const [expectedIncome, setExpectedIncome] = useState("");
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -43,6 +48,8 @@ export function OnboardingForm({
       baseCurrency,
       timezone,
       account: { name, type, currency: baseCurrency, initialBalance },
+      nextIncomeDate: nextIncomeDate || null,
+      expectedIncome: expectedIncome || null,
     });
     if (result && !result.ok) {
       setError(result.error);
@@ -102,18 +109,18 @@ export function OnboardingForm({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ob-balance">Current balance</Label>
-            <Input
+            <MoneyInput
               id="ob-balance"
-              inputMode="decimal"
+              locale={locale}
               required
               value={initialBalance}
-              onChange={(e) => setInitialBalance(e.target.value)}
+              onValueChange={setInitialBalance}
             />
           </div>
         </div>
-        <Button type="submit" loading={pending} className="w-full">
-          Start tracking
-        </Button>
+        <label className="flex flex-col gap-1.5 text-sm font-bold">Next income date (optional)<Input type="date" value={nextIncomeDate} onChange={(event) => setNextIncomeDate(event.target.value)} /></label>
+        <label className="flex flex-col gap-1.5 text-sm font-bold">Expected income (optional, informational)<MoneyInput locale={locale} value={expectedIncome} onValueChange={setExpectedIncome} /></label>
+        <Button type="submit" loading={pending} className="w-full">Start tracking</Button>
       </form>
     </Card>
   );

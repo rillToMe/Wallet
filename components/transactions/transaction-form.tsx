@@ -6,10 +6,12 @@ import type { AccountDTO, CategoryDTO, TransactionDTO } from "@/lib/services/dto
 import { DynamicIcon, COLOR_CLASSES } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/segmented";
 import type { ActionResult } from "@/app/(app)/accounts/actions";
+import { todayInTimezone } from "@/lib/domain/dates";
 
 export interface TransactionFormInput {
   type: "INCOME" | "EXPENSE" | "TRANSFER";
@@ -19,6 +21,8 @@ export interface TransactionFormInput {
   categoryId?: string | null;
   transactionDate: string;
   description?: string;
+  merchant?: string;
+  notes?: string;
   isRefund?: boolean;
   refundOfId?: string | null;
 }
@@ -32,6 +36,9 @@ export function TransactionForm({
   submitLabel,
   onSubmit,
   onDone,
+  timezone = "Asia/Jakarta",
+  locale = "id-ID",
+  incomeOnly = false,
 }: {
   accounts: AccountDTO[];
   categories: CategoryDTO[];
@@ -41,16 +48,21 @@ export function TransactionForm({
   submitLabel: string;
   onSubmit: (input: TransactionFormInput) => Promise<ActionResult<TransactionDTO>>;
   onDone: () => void;
+  timezone?: string;
+  locale?: string;
+  incomeOnly?: boolean;
 }) {
-  const [type, setType] = useState<TransactionFormInput["type"]>(initial?.type ?? "EXPENSE");
+  const [type, setType] = useState<TransactionFormInput["type"]>(incomeOnly ? "INCOME" : initial?.type ?? "EXPENSE");
   const [amount, setAmount] = useState(
     initial ? formatInitialAmount(initial) : "",
   );
   const [accountId, setAccountId] = useState(initial?.accountId ?? defaultAccountId ?? accounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(initial?.toAccountId ?? "");
-  const [categoryId, setCategoryId] = useState<string | null>(initial?.categoryId ?? null);
-  const [date, setDate] = useState(initial?.transactionDate ?? new Date().toISOString().slice(0, 10));
+  const [categoryId, setCategoryId] = useState<string | null>(initial?.categoryId ?? (incomeOnly ? null : recentExpenses.find((entry) => categories.some((category) => category.id === entry.categoryId && !category.archived))?.categoryId ?? null));
+  const [date, setDate] = useState(initial?.transactionDate ?? todayInTimezone(timezone).toISOString().slice(0, 10));
   const [description, setDescription] = useState(initial?.description ?? "");
+  const [merchant, setMerchant] = useState(initial?.merchant ?? "");
+  const [notes, setNotes] = useState(initial?.notes ?? "");
   const [isRefund, setIsRefund] = useState(initial ? BigInt(initial.amountMinor) < 0n : false);
   const [refundOfId, setRefundOfId] = useState<string | null>(initial?.refundOfId ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -70,17 +82,24 @@ export function TransactionForm({
       accountId,
       transactionDate: date,
       description: description || undefined,
+      merchant,
+      notes,
       ...(type === "TRANSFER"
         ? { toAccountId }
         : { categoryId, isRefund: type === "EXPENSE" ? isRefund : false, refundOfId }),
     };
-    const result = await onSubmit(input);
-    setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
+    try {
+      const result = await onSubmit(input);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      onDone();
+    } catch {
+      setError("Could not save the transaction. Please try again.");
+    } finally {
+      setPending(false);
     }
-    onDone();
   }
 
   return (
@@ -91,7 +110,7 @@ export function TransactionForm({
           {error}
         </p>
       )}
-      <SegmentedControl
+      {!incomeOnly && <SegmentedControl
         ariaLabel="Transaction type"
         value={type}
         onChange={(v) => {
@@ -103,17 +122,17 @@ export function TransactionForm({
           { value: "INCOME", label: "Income" },
           { value: "TRANSFER", label: "Transfer" },
         ]}
-      />
+      />}
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="tx-amount">Amount</Label>
-        <Input
+        <Label htmlFor="tx-amount">Amount{incomeOnly && ` (${accounts.find((account) => account.id === accountId)?.currency ?? ""})`}</Label>
+        <MoneyInput
           id="tx-amount"
-          inputMode="decimal"
+          locale={locale}
           autoFocus
           required
           placeholder="0"
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onValueChange={setAmount}
           className="font-display text-2xl font-bold"
         />
       </div>
@@ -123,17 +142,16 @@ export function TransactionForm({
             type="checkbox"
             checked={isRefund}
             onChange={(e) => setIsRefund(e.target.checked)}
-            className="size-5 accent-[#111111]"
+            className="size-5 accent-foreground"
           />
           This is a refund
         </label>
       )}
       {type === "EXPENSE" && isRefund && (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="tx-refund-of">Original expense</Label>
+           <Label htmlFor="tx-refund-of">Original expense (optional)</Label>
           <Select
             id="tx-refund-of"
-            required
             value={refundOfId ?? ""}
             onChange={(e) => setRefundOfId(e.target.value || null)}
           >
@@ -147,9 +165,9 @@ export function TransactionForm({
         </div>
       )}
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="tx-account">{type === "TRANSFER" ? "From account" : "Account"}</Label>
+        <Label htmlFor="tx-account">{incomeOnly ? "Wallet" : type === "TRANSFER" ? "From account" : "Account"}</Label>
         <Select id="tx-account" required value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-          {accounts.map((a) => (
+            {accounts.filter((a) => !a.archived || a.id === initial?.accountId).map((a) => (
             <option key={a.id} value={a.id}>
               {a.name} ({a.currency})
             </option>
@@ -162,7 +180,7 @@ export function TransactionForm({
           <Select id="tx-to-account" required value={toAccountId} onChange={(e) => setToAccountId(e.target.value)}>
             <option value="">Select…</option>
             {accounts
-              .filter((a) => a.id !== accountId)
+              .filter((a) => a.id !== accountId && (!a.archived || a.id === initial?.toAccountId) && a.currency === accounts.find((account) => account.id === accountId)?.currency)
               .map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name} ({a.currency})
@@ -171,7 +189,7 @@ export function TransactionForm({
           </Select>
         </div>
       )}
-      {type !== "TRANSFER" && !(type === "EXPENSE" && isRefund) && (
+      {type !== "TRANSFER" && (
         <fieldset>
           <legend className="mb-1.5 text-sm font-bold">Category</legend>
           <div className="grid grid-cols-3 gap-2">
@@ -212,6 +230,13 @@ export function TransactionForm({
           />
         </div>
       </div>
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">Merchant and notes</summary>
+        <div className="mt-2 flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5 text-sm font-bold">Merchant<Input maxLength={120} value={merchant} onChange={(event) => setMerchant(event.target.value)} /></label>
+          <label className="flex flex-col gap-1.5 text-sm font-bold">Notes<Input maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
+        </div>
+      </details>
       <Button type="submit" loading={pending} className="w-full">
         {submitLabel}
       </Button>

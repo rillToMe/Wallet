@@ -76,6 +76,14 @@ export function zeroMoney(currency: Currency): Money {
   return { minor: 0n, currency };
 }
 
+export function moneyInputValue(minor: bigint, currency: string): string {
+  if (!isCurrency(currency)) throw new MoneyError("INVALID_INPUT", "Unsupported currency");
+  const scale = 10n ** BigInt(currencyExponent(currency));
+  const absolute = minor < 0n ? -minor : minor;
+  const value = currencyExponent(currency) === 0 ? absolute.toString() : `${absolute / scale}.${(absolute % scale).toString().padStart(currencyExponent(currency), "0")}`;
+  return minor < 0n ? `-${value}` : value;
+}
+
 function assertSameCurrency(a: Currency, b: Currency): void {
   if (a !== b) {
     throw new MoneyError(

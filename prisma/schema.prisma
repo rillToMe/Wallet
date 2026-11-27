@@ -93,6 +93,7 @@ model User {
   expectedIncomeMinor BigInt?
   emergencyFundMinor  BigInt    @default(0)
   dailyBaselineMinor  BigInt?
+  pklCurrency         String    @default("IDR")
   onboardingCompleted Boolean   @default(false)
 
   accounts       Account[]
@@ -394,6 +395,17 @@ model AuthAccount {
 
   @@index([userId])
   @@map("AuthAccount")
+}
+
+model FileDeletion {
+  key         String   @id
+  userId      String
+  availableAt DateTime @default(now()) @db.Timestamptz
+  attempts    Int      @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  @@index([availableAt])
+  @@index([userId])
 }
 
 model Verification {

@@ -22,10 +22,10 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard, shipped: true },
   { label: "Transactions", href: "/transactions", icon: ArrowLeftRight, shipped: true },
   { label: "Accounts", href: "/accounts", icon: Wallet, shipped: true },
-  { label: "Budgets", href: "/budgets", icon: PiggyBank, shipped: false },
-  { label: "Goals", href: "/goals", icon: Target, shipped: false },
-  { label: "PKL Mode", href: "/pkl", icon: LifeBuoy, shipped: false },
-  { label: "Settings", href: "/settings", icon: Settings, shipped: false },
+  { label: "Budgets", href: "/budgets", icon: PiggyBank, shipped: true },
+  { label: "Goals", href: "/goals", icon: Target, shipped: true },
+  { label: "PKL Mode", href: "/pkl", icon: LifeBuoy, shipped: true },
+  { label: "Settings", href: "/settings", icon: Settings, shipped: true },
 ];
 
 export const shippedNavItems = () => NAV_ITEMS.filter((item) => item.shipped);

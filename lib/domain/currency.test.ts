@@ -34,16 +34,16 @@ describe("convertMinor (PRD §15.9, AC-14)", () => {
   });
 
   it("converts with a direct rate", () => {
-    expect(convertMinor(100n, "USD", "IDR", rates)).toBe(1600000n);
+    expect(convertMinor(100n, "USD", "IDR", rates)).toBe(16000n);
   });
 
   it("derives the inverse rate", () => {
-    expect(convertMinor(1600000n, "IDR", "USD", rates)).toBe(100n);
+    expect(convertMinor(1600000n, "IDR", "USD", rates)).toBe(10000n);
   });
 
   it("uses the latest stored rate", () => {
     const newer = [rate("USD", "IDR", 17000n * RATE_SCALE, 20), ...rates];
-    expect(convertMinor(100n, "USD", "IDR", newer)).toBe(1700000n);
+    expect(convertMinor(100n, "USD", "IDR", newer)).toBe(17000n);
   });
 
   it("returns null when no rate exists — never invents one", () => {
@@ -52,7 +52,8 @@ describe("convertMinor (PRD §15.9, AC-14)", () => {
 
   it("truncates toward zero at minor precision", () => {
     const odd = [rate("USD", "IDR", 16000n * RATE_SCALE + 5n)];
-    expect(convertMinor(3n, "USD", "IDR", odd)).toBe(48000n);
+    expect(convertMinor(3n, "USD", "IDR", odd)).toBe(480n);
+    expect(convertMinor(-3n, "USD", "IDR", odd)).toBe(-480n);
   });
 });
 
@@ -79,7 +80,7 @@ describe("aggregateToBase (FR-CUR-002)", () => {
       "IDR",
       [rate("USD", "IDR", 16000n * RATE_SCALE)],
     );
-    expect(result.total).toBe(2600000n);
+    expect(result.total).toBe(1016000n);
   });
 
   it("returns null total with per-currency subtotals when a rate is missing (AC-14)", () => {

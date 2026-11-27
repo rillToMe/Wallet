@@ -7,13 +7,10 @@ const AUTH_ROUTES = ["/login", "/register"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const hasSession = request.cookies.has(SESSION_COOKIE);
+  const hasSession = request.cookies.has(SESSION_COOKIE) || request.cookies.has(`__Secure-${SESSION_COOKIE}`);
 
   if (!hasSession && !AUTH_ROUTES.includes(pathname)) {
     return NextResponse.redirect(new URL("/login", request.url));
-  }
-  if (hasSession && AUTH_ROUTES.includes(pathname)) {
-    return NextResponse.redirect(new URL("/", request.url));
   }
   return NextResponse.next();
 }

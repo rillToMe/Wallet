@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { shippedNavItems } from "@/lib/nav";
-import { authClient } from "@/lib/auth/client";
+import { UserAvatar } from "@/components/ui/user-avatar";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 
-export function Sidebar({ userName }: { userName: string }) {
+export function Sidebar({ userName, userImage }: { userName: string; userImage: string | null }) {
   const pathname = usePathname();
-  const router = useRouter();
   const items = shippedNavItems();
 
   return (
@@ -50,19 +49,11 @@ export function Sidebar({ userName }: { userName: string }) {
         </ul>
       </nav>
       <div className="border-t-2 border-border p-2 lg:p-3">
-        <p className="hidden truncate px-1 text-sm font-bold lg:block">{userName}</p>
-        <button
-          type="button"
-          onClick={async () => {
-            await authClient.signOut();
-            router.push("/login");
-            router.refresh();
-          }}
-          className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-sm border-2 border-transparent px-2 text-sm font-bold hover:bg-muted lg:justify-start lg:px-3"
-        >
-          <LogOut className="size-5" aria-hidden />
-          <span className="hidden lg:inline">Log out</span>
-        </button>
+        <Link href="/profile" aria-label={`Open profile for ${userName}`} aria-current={pathname === "/profile" ? "page" : undefined} title="Profile" className={`mb-2 flex min-h-11 min-w-0 items-center justify-center gap-3 rounded-sm border-2 p-1 lg:justify-start lg:px-2 ${pathname === "/profile" ? "border-border bg-muted" : "border-transparent hover:bg-muted"}`}>
+          <UserAvatar name={userName} image={userImage} className="size-10" />
+          <span className="hidden min-w-0 truncate text-sm font-bold lg:block">{userName}</span>
+        </Link>
+        <SignOutButton collapseLabel />
       </div>
     </aside>
   );

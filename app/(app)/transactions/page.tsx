@@ -25,10 +25,12 @@ export default async function TransactionsPage() {
     <main className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
       <h1 className="font-display text-3xl font-bold">Transactions</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Every record of your money. Press <kbd className="rounded-sm border-2 border-border bg-muted px-1.5 font-bold">N</kbd> to add one fast.
+        Every record of your money.
+        <span className="hidden md:inline"> Press <kbd className="rounded-sm border-2 border-border bg-muted px-1.5 font-bold">N</kbd> to add one fast.</span>
       </p>
       <div className="mt-6">
         <TransactionsView
+          key={list.items.map((item) => `${item.id}:${item.updatedAt.toISOString()}`).join("|")}
           initialItems={list.items.map(toTransactionDTO)}
           initialCursor={list.nextCursor}
           accounts={accounts.map(toAccountDTO)}
@@ -36,6 +38,7 @@ export default async function TransactionsPage() {
           defaultAccountId={user.defaultAccountId}
           recentExpenses={recentExpenses.map(toTransactionDTO)}
           locale={user.locale}
+          timezone={user.timezone}
         />
       </div>
     </main>

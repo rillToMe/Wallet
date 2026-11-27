@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 export function Modal({
@@ -15,6 +15,7 @@ export function Modal({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -26,14 +27,15 @@ export function Modal({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-md border-[3px] border-b-0 border-border bg-surface p-4 text-foreground shadow-xl backdrop:bg-foreground/60 open:flex open:flex-col sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[85dvh] sm:max-w-md sm:rounded-md sm:border-b-[3px] sm:p-6"
+      className="scrollbar-brutal fixed inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-md border-[3px] border-b-0 border-border bg-surface p-4 text-foreground shadow-xl backdrop:bg-primary-foreground/60 open:flex open:flex-col sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[85dvh] sm:max-w-md sm:rounded-md sm:border-b-[3px] sm:p-6"
     >
       <div className="mb-4 flex items-center justify-between gap-4">
-        <h2 className="font-display text-2xl font-bold">{title}</h2>
+        <h2 id={titleId} className="font-display text-2xl font-bold">{title}</h2>
         <button
           type="button"
           onClick={onClose}

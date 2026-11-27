@@ -62,6 +62,7 @@ export function DynamicIcon({ name, className }: { name: string; className?: str
   return createElement(ICONS[name] ?? Shapes, { className, "aria-hidden": true });
 }
 
+export const ICON_NAMES = Object.keys(ICONS);
 export const ACCOUNT_ICONS = ["wallet", "landmark", "smartphone", "piggy-bank", "circle-dollar-sign"];
 export const COLOR_TOKENS = ["yellow", "pink", "blue", "green", "red", "muted"] as const;
 

@@ -21,7 +21,7 @@ A personal financial control center that a student can open on a cheap phone, re
 - G2: Account balances always equal initial balance plus the transaction ledger — never drift.
 - G3: A user can state their safe-to-spend amount for today within 5 seconds of opening the app.
 - G4: Every displayed number is derived from real database records via documented formulas.
-- G5: Full data ownership: one-click JSON backup and validated restore.
+- G5: Data ownership through authenticated access and explicit account deletion on the self-hosted deployment.
 - G6: Fully usable on a 360px-wide mobile screen and on desktop.
 
 ## 4. Non-Goals
@@ -61,7 +61,7 @@ Primary context: Indonesia (IDR, `id-ID`), secondary: English/USD (`en-US`). Mob
 | P-6 | "My savings keep getting raided" | Goals as reserved funds, excluded from available |
 | P-7 | "I forget rent/internet is due" | Bills, recurring reminders |
 | P-8 | "Moving money between wallets inflates my 'income'" | Transfer accounting (§15.3) |
-| P-9 | "I lose my data / can't leave the app" | JSON backup/restore, CSV export |
+| P-9 | "I can't leave the app" | CSV export (P1) |
 
 ## 8. Product Principles
 
@@ -90,7 +90,7 @@ Primary context: Indonesia (IDR, `id-ID`), secondary: English/USD (`en-US`). Mob
 
 **J5 — Wallet shuffle.** Move Rp200.000 from bank to e-wallet → single transfer form (from, to, amount) → both balances update, net worth unchanged, income/expense totals unchanged.
 
-**J6 — Backup.** Settings → Export backup → JSON file downloaded. New device → Settings → Restore → file validated, preview shown, confirmed → all records restored atomically.
+**J6 — Retired.** Application-level JSON backup and restore were removed for the self-hosted deployment.
 
 ## 10. Functional Requirements
 
@@ -241,18 +241,19 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 | FR-RPT-001 | P1 | Reports page: filterable transaction report (date range/month/year, account, category, type) with totals. |
 | FR-RPT-002 | P1 | CSV export of the filtered report (UTF-8, header row, amounts in major units with currency column, ISO dates). |
 | FR-RPT-003 | P2 | XLSX export; PDF summary report. |
-| FR-RPT-004 | P0 | JSON backup: full user data per §15.14 with schema version. Downloadable file. |
-| FR-RPT-005 | P0 | JSON restore: validate schema + referential integrity + money invariants **before** writing; show preview summary; on confirm, replace user data atomically (single DB transaction). Invalid file → detailed error report, zero writes. Restore requires typing "RESTORE" confirmation. |
+| FR-RPT-004 | — | Retired: application-level JSON backup is outside the self-hosted product scope. |
+| FR-RPT-005 | — | Retired: application-level JSON restore is outside the self-hosted product scope. |
 
 ### Settings — FR-SET
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
-| FR-SET-001 | P0 | Profile (name, email), base currency (IDR/USD), locale (`id-ID`/`en-US`), timezone (IANA, default `Asia/Jakarta`), date format, number format follows locale, week start (Mon/Sun). |
+| FR-SET-001 | P0 | Personal profile at `/profile`: name, email and optional profile photo. App preferences remain in Settings: base currency (IDR/USD), locale (`id-ID`/`en-US`), timezone (IANA, default `Asia/Jakarta`), date format, number format follows locale, week start (Mon/Sun). |
 | FR-SET-002 | P0 | Default account; PKL settings (FR-PKL-001); budget threshold display (read-only defaults; editing P2). |
 | FR-SET-003 | P0 | Theme: light (default) / dark neo-brutalism. |
-| FR-SET-004 | P0 | Data section: export backup, restore, CSV export link. Account management: change password (P1), delete account with typed confirmation (deletes all user data). |
+| FR-SET-004 | P0 | Account management: change password (P1), delete account with typed confirmation (deletes all user data). CSV export belongs to Reports (P1). |
 | FR-SET-005 | P2 | Language switching (UI strings `en` + `id`); MVP ships English UI with locale-aware number/date formatting. Notification preferences. |
+| FR-SET-006 | P0 | Profile access: clickable avatar at the top right of every authenticated app page on mobile; avatar and name in the desktop sidebar footer. Use a default user icon when no photo is available. Users replace their photo by clicking or tapping the avatar; selecting a valid file uploads it automatically, without separate save/remove controls. Accept non-animated JPEG/PNG/WebP up to 2 MiB and 16 megapixels; normalize to 256×256 WebP without source metadata. Store photos in a private Cloudflare R2 bucket and authorize every download by session ownership. After committing a replacement, immediately delete the previous object. File removal and account deletion also retire stored photos. Persist failed cleanup and interrupted-upload cleanup for retry across restarts, using a reusable file lifecycle shared by future features. Disable uploads with a clear message when storage is unconfigured. |
 
 ### Currency — FR-CUR
 
@@ -277,7 +278,8 @@ Visual specifications live in DESIGN.md; this section fixes behavior.
 - **Bills** (`/bills`, P1): upcoming/overdue/paid tabs; mark-paid flow with "link existing / create transaction" choice.
 - **Debts** (`/debts`, P2): two tabs (I owe / Owed to me); payment flow like bills.
 - **Reports** (`/reports`, P1): filters + totals + export buttons.
-- **Settings** (`/settings`): grouped sections per FR-SET.
+- **Settings** (`/settings`): collapsible menu sections per FR-SET, initially closed with only one section open at a time. Closing a section preserves unsaved form values. Direct links such as `#pkl` and `#rates` open the matching section.
+- **Profile** (`/profile`): clickable avatar with a pencil overlay and automatic photo upload, name and email form, and logout. Profile edits do not change app preferences or financial records.
 
 ## 12. Feature Priorities
 
@@ -292,7 +294,6 @@ Framework: **P0** critical for MVP · **P1** important (Phase 2) · **P2** usefu
 - As Bagas, I want my laptop fund to be untouchable in daily-limit math. (FR-SAVE-005)
 - As Bagas, I want moving money from bank to GoPay to not count as spending. (FR-TRANS-009)
 - As Sari, I want a runway estimate even with irregular income. (FR-PKL-004)
-- As any user, I want to download all my data and restore it on a new deployment. (FR-RPT-004/005)
 - As any user, I want a refund to reduce my food spending, not appear as income. (FR-TRANS-007)
 
 ## 14. Acceptance Criteria (testable)
@@ -308,13 +309,14 @@ Framework: **P0** critical for MVP · **P1** important (Phase 2) · **P2** usefu
 - **AC-09 (FR-PKL-004):** < 7 days history and no user baseline → runway "Not enough data yet". 7-day baseline: net expenses of last 7 full days ÷ 7. Baseline 0 (no spending) → runway "∞ / no recent spending", no division by zero.
 - **AC-10 (FR-REC-003):** Confirming the same occurrence twice creates exactly one transaction (second attempt returns the existing one). Unique index enforced at DB level.
 - **AC-11 (FR-BILL-003):** Mark-paid with "create transaction" creates 1 bill payment + 1 expense atomically; failure of either leaves neither. Re-marking paid is a no-op.
-- **AC-12 (FR-RPT-005):** Restore of a file with a dangling `accountId` reference → validation error listing the problem, database unchanged (verified by row counts). Valid restore replaces all user data in one transaction.
+- **AC-12:** Retired with FR-RPT-004/005; Settings does not expose application-level JSON backup or restore.
 - **AC-13 (FR-AUTH-003, §20):** Requesting another user's transaction ID via any server action/route → not-found error, never data. Automated test with two users required.
 - **AC-14 (FR-CUR-002):** User with IDR and USD accounts and no stored USD→IDR rate: total balance shows "N/A" plus per-currency subtotals; no numeric cross-currency sum anywhere.
 - **AC-15 (FR-TRANS-006):** Pressing `N` while focused in the search input types "n"; pressing `N` with body focus opens quick-add.
 - **AC-16 (§22):** At 360×800 viewport: no horizontal scroll on any MVP page; bottom nav and FAB visible; quick-add usable with one thumb; tap targets ≥ 44×44px.
 - **AC-17 (FR-TRANS-006 formatting, §15.1):** `formatMoney(1500000n, 'IDR', 'id-ID')` → `Rp1.500.000` and `formatMoney(150000n, 'USD', 'en-US')` → `$1,500.00`. Exact symbol spacing follows `Intl.NumberFormat` output (e.g. `id-ID` inserts a non-breaking space after `Rp`); unit tests pin the exact Intl strings for both locales.
 - **AC-18 (FR-CAT-004):** Deleting a category referenced by ≥ 1 transaction is rejected; reassignment moves all references in one DB transaction and preserves totals.
+- **AC-19 (FR-SET-006):** Replacing a photo uploads and commits the new reference before deleting the old object; normal completion leaves one object. Upload/persistence failure retains the previous photo and cleans the new object. Failed cleanup persists for retry after restart or account deletion. Concurrent replacement never deletes the winning photo. Interrupted uploads become eligible for cleanup after a one-hour grace period.
 
 ## 15. Financial Domain Rules (normative)
 
@@ -450,9 +452,9 @@ Deletion/archival/reassignment per FR-CAT-004. Category kind must match transact
 
 Deterministic rules over domain outputs, e.g.: category spend up > 30% vs previous period; budget projected to overspend at current pace (`spent / elapsedDays × periodDays > amount`); runway shorter than days to income; largest-transaction callout. Each insight links to the underlying data. No insight without a triggering condition.
 
-### 15.14 Backup format
+### 15.14 Retired backup format
 
-JSON: `{ schemaVersion: 1, exportedAt, user: { preferences }, accounts, categories, transactions, budgets, goals, goalEntries, recurringRules, bills, billPayments, debts, debtPayments, fxRates }`. IDs preserved; BigInt serialized as strings; dates ISO 8601. Restore validates: schema (Zod), ownership-independent ID uniqueness, all FK references resolve, currency codes valid, transfer invariants (source ≠ dest, same currency for MVP rows), refund links valid. Any failure → zero writes + itemized error report (§14 AC-12).
+Application-level JSON backup and restore were removed by product decision for the self-hosted deployment. This section number remains reserved to preserve existing references.
 
 ### 15.15 Dates & timezones
 
@@ -461,7 +463,7 @@ JSON: `{ schemaVersion: 1, exportedAt, user: { preferences }, accounts, categori
 
 ### 15.16 Atomicity & consistency
 
-- Multi-record mutations (transfer creation is single-row; bill mark-paid, category reassignment, restore, recurring confirm-with-create, goal entry + nothing else) run in `prisma.$transaction`.
+- Multi-record mutations (transfer creation is single-row; bill mark-paid, category reassignment, recurring confirm-with-create, goal entry + nothing else) run in `prisma.$transaction`.
 - Derived balances (§15.2) make edit/delete consistency automatic. Idempotency keys: `(recurringRuleId, occurrenceDate)`, `(billId, dueDate)`. Debt payments (P2) are explicit user actions with no auto-generation — duplicate protection comes from the payment record's own ID, not from date/amount uniqueness (two identical same-day partial payments can be legitimate).
 - Optimistic UI allowed only for non-financial affordances (e.g., closing a dialog); financial figures update from server results after revalidation.
 
@@ -524,7 +526,7 @@ Every user-owned table has `userId` with FK `onDelete: Cascade` (except where Se
 - Passwords: argon2id (fallback bcrypt ≥ 12); never logged, never returned.
 - Sessions: httpOnly, Secure (prod), SameSite=Lax cookies; server-side invalidation on logout/password change.
 - Server actions: Next.js built-in origin checks; all inputs Zod-validated; ownership enforced (§19).
-- Rate limiting: login/register/restore endpoints limited (in-memory token bucket per IP+email is acceptable for MVP single-instance; document limitation).
+- Rate limiting: login/register endpoints limited (in-memory token bucket per IP+email is acceptable for MVP single-instance; document limitation).
 - SQL: Prisma parameterized queries only; no raw SQL with interpolation.
 - Secrets: `.env` (gitignored); `.env.example` with placeholders only. No secrets in client bundles, logs, errors, or docs.
 - Errors: user-facing messages generic ("Something went wrong"); details server-side only. Financial amounts/PII never logged; log record IDs and error codes.
@@ -534,8 +536,8 @@ Every user-owned table has `userId` with FK `onDelete: Cascade` (except where Se
 ## 21. Privacy Requirements
 
 - Single-user data ownership; no analytics/tracking SDKs in MVP; no third-party data sharing.
-- Export/backup gives full data portability; account deletion removes all user data (cascade) after typed confirmation.
-- Minimal collection: email + name + financial records only. No location, contacts, or device fingerprinting.
+- CSV export (P1) provides data portability; account deletion removes all user data (cascade) after typed confirmation.
+- Minimal collection: email, name, optional user-uploaded profile photo and financial records only. No location, contacts, or device fingerprinting. Photos use private storage; source metadata is removed before upload.
 
 ## 22. Responsive Requirements
 
@@ -566,7 +568,6 @@ Route-level `loading.tsx` skeletons matching final layout (DESIGN.md §30); inli
 - Form errors: field-level messages from Zod, summarized at top for screen readers.
 - Server action failures: toast + preserved form input; financial mutation failure never shows success.
 - Route errors: `error.tsx` boundary with retry; `not-found.tsx` for missing/foreign records (same response for both — no existence leak).
-- Restore errors: itemized validation report (§15.14).
 - Offline/network: mutation failure surfaced explicitly; no silent queuing of financial writes in MVP.
 
 ## 28. Edge Cases (normative answers)
@@ -589,26 +590,25 @@ Route-level `loading.tsx` skeletons matching final layout (DESIGN.md §30); inli
 | Base currency change | Existing budgets/goals/PKL settings keep their stored currency and amounts; conversion applies per §15.9; settings UI prompts the user to review them. Never silently re-denominate. |
 | Missing FX rate | "N/A" + per-currency subtotals, never invented |
 | Duplicate recurring confirm / bill pay | Idempotent via unique indexes |
-| Restore mid-failure | Atomic rollback, zero partial writes |
 | Concurrent edits | Last-write-wins per record; derived balances stay consistent; no cross-record corruption (single-row mutations + transactions) |
 | DST / date boundaries | Calendar-date semantics in user tz (§15.15); day counts use calendar days, not hours |
 
 ## 29. Testing Requirements
 
 - **Unit (Vitest):** every §15 formula — money parsing/formatting (AC-01/17), balance derivation (AC-02), transfer invariants (AC-03), budget math + thresholds (AC-04/05), goal ledger (AC-06), PKL full matrix (AC-07/08/09 + edge table §28), currency conversion + missing-rate behavior (AC-14), date/timezone boundaries.
-- **Integration (Vitest + test DB):** server actions with real Prisma against a test PostgreSQL — ownership isolation (AC-13), atomicity (AC-11/12), idempotency (AC-10), category reassignment (AC-18), restore validation.
-- **E2E (Playwright):** J1 onboarding, J2 quick-add (mobile viewport), J5 transfer, budget warning flow, backup→restore round-trip, keyboard shortcut guard (AC-15), 360px overflow check (AC-16).
+- **Integration (Vitest + test DB):** server actions with real Prisma against a test PostgreSQL — ownership isolation (AC-13), atomicity (AC-11), idempotency (AC-10), category reassignment (AC-18).
+- **E2E (Playwright):** J1 onboarding, J2 quick-add (mobile viewport), J5 transfer, budget warning flow, keyboard shortcut guard (AC-15), 360px overflow check (AC-16).
 - Financial domain modules: statement coverage ≥ 90% enforced in CI config. No PR merges with failing tests. Never fabricate results (AGENTS.md).
 
 ## 30. MVP Definition (P0)
 
-Ship-ready scope: auth + onboarding · accounts (multi, archive, default) · categories (defaults + management) · transactions (CRUD, quick-add, filters/search/pagination, transfers same-currency, refunds) · dashboard · budgets (overall + category monthly, thresholds) · savings goals (logical model) · PKL Survival Mode (full §15.8) · settings (core + PKL) · JSON backup/restore · IDR/USD formatting + manual FX + N/A behavior · responsive mobile/desktop · neo-brutalism design system · test suite per §29.
+Ship-ready scope: auth + onboarding · accounts (multi, archive, default) · categories (defaults + management) · transactions (CRUD, quick-add, filters/search/pagination, transfers same-currency, refunds) · dashboard · budgets (overall + category monthly, thresholds) · savings goals (logical model) · PKL Survival Mode (full §15.8) · settings (core + PKL) · IDR/USD formatting + manual FX + N/A behavior · responsive mobile/desktop · neo-brutalism design system · test suite per §29.
 
 **MVP excludes:** recurring, bills, analytics page, calendar, debts, reports page/CSV, weekly budgets, dark theme polish beyond token swap, language switching. (Dashboard PKL card works without bills — `upcomingBills = 0` until bills ship; formula unchanged.)
 
 ## 31. Release Phases
 
-- **Phase 1 — MVP (P0):** §30. Target: usable daily during a PKL period. Milestones: M1 foundation (design tokens, auth, DB, layout) → M2 money core (accounts, categories, transactions, balances + tests) → M3 control (dashboard, budgets, goals) → M4 PKL mode → M5 data safety (backup/restore) + mobile/a11y hardening.
+- **Phase 1 — MVP (P0):** §30. Target: usable daily during a PKL period. Milestones: M1 foundation (design tokens, auth, DB, layout) → M2 money core (accounts, categories, transactions, balances + tests) → M3 control (dashboard, budgets, goals) → M4 PKL mode → M5 mobile/a11y hardening.
 - **Phase 2 (P1):** recurring (confirm mode), bills + PKL integration, analytics page, reports + CSV, weekly budgets, password change, insights, TanStack table.
 - **Phase 3 (P2):** debts, calendar, XLSX/PDF, cross-currency transfers, auto-post recurring, balance trends, custom budgets, language switching, password reset email.
 - **Future (P3, deliberately deferred):** AI assistant, receipt OCR, live FX, bank sync/auto-import, investments, shared accounts, social, gamification, budget rollover, push notifications. **Reasoning:** each adds external dependencies, cost, or correctness risk disproportionate to the core survival-budgeting problem; solo-developer maintenance budget is the binding constraint.
@@ -623,7 +623,6 @@ Ship-ready scope: auth + onboarding · accounts (multi, archive, default) · cat
 | Derived-balance query cost at scale | Slow dashboard | Indexed aggregates; MVP data volumes small (≤ 10^5 rows/user); materialization path documented (§15.2) |
 | PKL formula misinterpretation | User distrust | Expandable breakdown UI + pinned unit tests |
 | Scope creep (12 nav items) | Never ships | Phase gates §31; MVP nav subset (DESIGN.md §17) |
-| Restore data loss | Catastrophic | Validate-before-write, atomic replace, typed confirmation |
 | Solo-dev bus factor | Stalled project | Docs as source of truth; small milestones |
 
 ## 33. Assumptions

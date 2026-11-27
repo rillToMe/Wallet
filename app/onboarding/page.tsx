@@ -22,7 +22,7 @@ export default async function OnboardingPage() {
           Three quick answers and you are tracking. You can change all of this later.
         </p>
         <div className="mt-6">
-          <OnboardingForm defaultCurrency={user.baseCurrency} defaultTimezone={user.timezone} />
+          <OnboardingForm defaultCurrency={user.baseCurrency} defaultTimezone={user.timezone} locale={user.locale} />
         </div>
       </div>
     </main>

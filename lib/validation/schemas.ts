@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_PROFILE_PHOTO_BYTES, PROFILE_PHOTO_TYPES } from "../profile-photo";
 
 export const currencySchema = z.enum(["IDR", "USD"]);
 
@@ -14,6 +15,7 @@ export const moneyInputSchema = z
 export const calendarDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
+  .refine((s) => { const date = new Date(`${s}T00:00:00.000Z`); return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === s; }, "Invalid calendar date")
   .transform((s) => new Date(`${s}T00:00:00.000Z`))
   .refine((d) => !Number.isNaN(d.getTime()), "Invalid date");
 
@@ -80,6 +82,28 @@ export const transactionFiltersSchema = z.object({
   to: calendarDateSchema.optional(),
   q: z.string().trim().max(200).optional(),
   cursor: z.string().min(1).optional(),
+  sort: z.enum(["date-desc", "date-asc", "amount-desc", "amount-asc"]).default("date-desc"),
+});
+
+export const budgetSchema = z.object({
+  month: z.string().regex(/^(20\d{2}|21\d{2})-(0[1-9]|1[0-2])$/),
+  categoryId: z.preprocess((v) => v === "" ? null : v, z.string().min(1).nullable().default(null)),
+  amount: moneyInputSchema,
+});
+
+export const goalSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  target: moneyInputSchema,
+  deadline: z.preprocess((v) => v === "" ? null : v, calendarDateSchema.nullable().default(null)),
+  priority: z.coerce.number().int().min(1).max(3),
+  description: z.string().trim().max(2000).default(""),
+});
+
+export const goalEntrySchema = z.object({
+  type: z.enum(["CONTRIBUTION", "WITHDRAWAL"]),
+  amount: moneyInputSchema,
+  entryDate: calendarDateSchema,
+  note: z.string().trim().max(2000).default(""),
 });
 
 export const createCategorySchema = z.object({
@@ -92,6 +116,32 @@ export const createCategorySchema = z.object({
 export const fxRateSchema = z.object({
   fromCurrency: currencySchema,
   toCurrency: currencySchema,
-  rate: z.string().trim().min(1).max(32),
+  rate: z.string().trim().min(1).max(21).regex(/^\d{1,10}(\.\d{1,10})?$/, "Use a positive rate with at most ten decimal places"),
   asOfDate: calendarDateSchema,
+});
+
+export const timezoneSchema = z.string().min(1).max(64).refine((value) => { try { new Intl.DateTimeFormat("en", { timeZone: value }); return true; } catch { return false; } }, "Invalid timezone");
+
+export const profileSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  email: z.email().max(254).transform((value) => value.toLowerCase()),
+});
+
+export const profilePhotoSchema = z.file().min(1, "Choose a photo first.").max(MAX_PROFILE_PHOTO_BYTES, "Photo must be 2 MB or smaller.").mime(PROFILE_PHOTO_TYPES, "Choose a JPG, PNG or WebP photo.");
+
+export const preferencesSchema = z.object({
+  baseCurrency: currencySchema,
+  locale: z.enum(["id-ID", "en-US"]),
+  timezone: timezoneSchema,
+  weekStart: z.enum(["MONDAY", "SUNDAY"]),
+  dateFormat: z.enum(["dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd"]),
+  theme: z.enum(["LIGHT", "DARK"]),
+  defaultAccountId: z.preprocess((value) => value === "" ? null : value, z.string().min(1).nullable()),
+});
+
+export const pklSettingsSchema = z.object({
+  nextIncomeDate: z.preprocess((value) => value === "" ? null : value, calendarDateSchema.nullable()),
+  expectedIncome: z.preprocess((value) => value === "" ? null : value, moneyInputSchema.nullable()),
+  emergencyFund: moneyInputSchema,
+  dailyBaseline: z.preprocess((value) => value === "" ? null : value, moneyInputSchema.nullable()),
 });

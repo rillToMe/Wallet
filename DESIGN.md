@@ -134,6 +134,8 @@ Desktop content: 12-column grid, 24px gutters, max content width **1200px**, cen
 
 Fixed left sidebar **260px**, full height, surface background, 3px right border. Content area: top bar (page title h1 left; period selector + quick-add button right; 64px tall, 2px bottom border) then scrollable content with 32px margins. Sidebar: logo block (yellow sticker, 3px border, shadow-md), nav list (§17), user block at bottom (name + settings + logout).
 
+The sidebar user block includes a 40px circular avatar and the user's name, linked to `/profile`, with logout below. The tablet rail shows the avatar alone with an accessible profile label. A missing or failed photo shows the Lucide `user-round` icon.
+
 ## 15. Tablet Layout (768–1023)
 
 Sidebar collapses to **72px icon rail** (icons 24px, labels via tooltip; active item = yellow fill + 3px border). Content margins 24px; dashboard 2-column (hero cards full-width stacked, then pairs). Tables keep horizontal scroll **inside their card** (never page-level).
@@ -141,6 +143,8 @@ Sidebar collapses to **72px icon rail** (icons 24px, labels via tooltip; active 
 ## 16. Mobile Layout (< 768)
 
 No sidebar. Top bar: page title + context action. **Bottom navigation** fixed, 64px + safe-area inset, surface, 3px top border, 5 slots: Dashboard (`layout-dashboard`), Transactions (`arrow-left-right`), center **FAB slot**, PKL (`life-buoy`), More (`menu`). FAB: 56×56 yellow circle-ish (`radius-full`), 3px border, shadow-md, `plus` icon 28px, raised −16px above the bar; opens quick-add bottom sheet. "More" opens a full-screen menu sheet listing remaining nav items + settings. Content bottom padding 96px so nothing hides behind the bar. Forms and detail views are full-screen sheets; cards single column; tables render as transaction card lists (§23).
+
+Every authenticated app page shares a sticky mobile header with the Dompetin wordmark on the left and a 44px circular profile link on the right. Page titles and actions remain in the content below this header. The avatar opens `/profile`; forms and dialogs render above the header.
 
 ## 17. Navigation
 
@@ -162,6 +166,10 @@ Full product nav (PRD §11), Lucide icons:
 | Settings | `settings` | `/settings` | MVP (sidebar bottom / More sheet) |
 
 Nav is generated from one config module with a `phase` flag; unshipped items are **not rendered** (no "coming soon" stubs). Active item: yellow fill, 3px border, shadow-sm, icon + bold label. Inactive: transparent, 2px transparent border (no layout shift on activation), hover → muted fill. Keyboard: full tab order, `aria-current="page"`.
+
+Settings uses one vertical menu of collapsible sections on all screen sizes, with a 2px border and dividers. Each row has a Lucide icon, title, short description and chevron; the open row uses muted fill and a yellow icon block. Forms appear below their row, with only one section open at a time. The delete-account row uses a red icon block and keeps its typed confirmation inside the collapsed content.
+
+Personal details and photo controls live on `/profile`, separate from the App preferences section in Settings. The profile page uses the shared form primitives, a 96px avatar and stacked sections for photo and personal details. The avatar is the photo picker: hover or keyboard focus reveals a centered Lucide pencil on a translucent ink overlay, while touch devices keep the overlay visible. Selecting a file uploads it immediately. Show a busy indicator during upload and inline success/error feedback. Do not render separate photo save/remove buttons or a visible file input.
 
 ## 18. Dashboard Layout
 
@@ -247,7 +255,7 @@ Skeletons: muted fill blocks, radius-sm, **opacity pulse** (1 → 0.6 → 1, 1.2
 
 ## 31. Error States
 
-Field errors §20. Toast: bottom-right desktop / above bottom nav mobile, surface, 2px border, shadow-lg, icon block (danger red / success green), message + dismiss, 6s auto-dismiss, `role="status"` (errors `role="alert"`). Route error boundary: poster-style card "Something went wrong" (`construction` icon) + Retry button; not-found: "Nothing here" + back link (identical for missing/foreign records). Restore validation report: itemized list in danger-bordered card (PRD §15.14).
+Field errors §20. Toast: bottom-right desktop / above bottom nav mobile, surface, 2px border, shadow-lg, icon block (danger red / success green), message + dismiss, 6s auto-dismiss, `role="status"` (errors `role="alert"`). Route error boundary: poster-style card "Something went wrong" (`construction` icon) + Retry button; not-found: "Nothing here" + back link (identical for missing/foreign records).
 
 ## 32. Accessibility
 
