@@ -107,7 +107,7 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 | FR-AUTH-005 | P1 | Password change (requires current password). Password reset via email is P2 (requires email infrastructure). |
 | FR-AUTH-006 | P0 | On first login, seed default categories (§15.10) and run onboarding (J1). |
 
-### Dashboard — FR-DASH
+### Home — FR-DASH
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
@@ -252,7 +252,7 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 | FR-SET-002 | P0 | Default account; PKL settings (FR-PKL-001); budget threshold display (read-only defaults; editing P2). |
 | FR-SET-003 | P0 | Theme: light (default) / dark neo-brutalism. |
 | FR-SET-004 | P0 | Account management: change password (P1), delete account with typed confirmation (deletes all user data). CSV export belongs to Reports (P1). |
-| FR-SET-005 | P2 | Language switching (UI strings `en` + `id`); MVP ships English UI with locale-aware number/date formatting. Notification preferences. |
+| FR-SET-005 | P0 | Interface language: Bahasa Indonesia (`id`) and English (`en`), independent of number/date locale, currency and timezone. New users and anonymous sessions default to Indonesian. Existing users retain English until they change it. Provide a language selector on login, registration, onboarding and Settings → App preferences. Store signed-in preferences on the account and anonymous preferences in a one-year cookie; account preference wins after login and across devices. Translate all shipped UI strings, statuses, accessibility labels, help, action feedback and validation errors. Notification preferences remain P2. |
 | FR-SET-006 | P0 | Profile access: clickable avatar at the top right of every authenticated app page on mobile; avatar and name in the desktop sidebar footer. Use a default user icon when no photo is available. Users replace their photo by clicking or tapping the avatar; selecting a valid file uploads it automatically, without separate save/remove controls. Accept non-animated JPEG/PNG/WebP up to 2 MiB and 16 megapixels; normalize to 256×256 WebP without source metadata. Store photos in a private Cloudflare R2 bucket and authorize every download by session ownership. After committing a replacement, immediately delete the previous object. File removal and account deletion also retire stored photos. Persist failed cleanup and interrupted-upload cleanup for retry across restarts, using a reusable file lifecycle shared by future features. Disable uploads with a clear message when storage is unconfigured. |
 
 ### Currency — FR-CUR
@@ -267,7 +267,7 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 
 Visual specifications live in DESIGN.md; this section fixes behavior.
 
-- **Dashboard** (`/`): period selector in header; hero row = total balance + PKL safe-to-spend; second row = income/expense/net; then category breakdown, budgets, goals, recent transactions. Every card links to its feature page.
+- **Home** (`/`, Indonesian: **Beranda**): period selector in header; hero row = total balance + PKL safe-to-spend; second row = income/expense/net; then category breakdown, budgets, goals, recent transactions. Every card links to its feature page.
 - **Transactions** (`/transactions`): filter bar + search; desktop table / mobile card list; row click → detail sheet; `+`/`N` → quick-add. Type segmented control (Expense / Income / Transfer) inside the form; transfer form swaps category for destination account.
 - **Accounts** (`/accounts`): card grid with balance per account; archived section collapsed; account detail = balance header + history.
 - **Budgets** (`/budgets`): month selector; overall budget hero card; category budget cards with progress bars and status chips; past months browsable.
@@ -317,6 +317,7 @@ Framework: **P0** critical for MVP · **P1** important (Phase 2) · **P2** usefu
 - **AC-17 (FR-TRANS-006 formatting, §15.1):** `formatMoney(1500000n, 'IDR', 'id-ID')` → `Rp1.500.000` and `formatMoney(150000n, 'USD', 'en-US')` → `$1,500.00`. Exact symbol spacing follows `Intl.NumberFormat` output (e.g. `id-ID` inserts a non-breaking space after `Rp`); unit tests pin the exact Intl strings for both locales.
 - **AC-18 (FR-CAT-004):** Deleting a category referenced by ≥ 1 transaction is rejected; reassignment moves all references in one DB transaction and preserves totals.
 - **AC-19 (FR-SET-006):** Replacing a photo uploads and commits the new reference before deleting the old object; normal completion leaves one object. Upload/persistence failure retains the previous photo and cleans the new object. Failed cleanup persists for retry after restart or account deletion. Concurrent replacement never deletes the winning photo. Interrupted uploads become eligible for cleanup after a one-hour grace period.
+- **AC-20 (FR-SET-005):** A fresh browser opens Indonesian login/registration. Choosing English survives refresh and registration. Logged-in language changes survive refresh and login from another device; accounts retain separate preferences. Switching language preserves money, currencies, number/date preferences, timezone and stored user text. New default category names follow signup language. Both languages render all shipped pages and dialogs at 360px without horizontal overflow, hydration errors or instant-navigation errors. `<html lang>` matches the active language in the server-rendered response.
 
 ## 15. Financial Domain Rules (normative)
 
@@ -435,6 +436,8 @@ Defaults seeded per user (kind, Lucide icon):
 - Expense: Food & Drinks (`utensils`), Transportation (`bus`), Housing (`home`), Shopping (`shopping-bag`), Internet & Communication (`wifi`), Health (`heart-pulse`), Education (`graduation-cap`), Entertainment (`clapperboard`), Personal Care (`sparkles`), Bills (`receipt`), Travel (`plane`), Other (`shapes`).
 - Income: Allowance (`hand-coins`), Salary (`banknote`), Freelance (`laptop`), Business (`store`), Gift (`gift`), Other Income (`coins`).
 
+These names describe the English dictionary. Seed their Indonesian translations for Indonesian-language signups. Once stored, names are user-owned data: changing interface language never renames existing categories, wallets, savings goals or transaction notes.
+
 Deletion/archival/reassignment per FR-CAT-004. Category kind must match transaction type (income transaction → income category); transfers have no category. Uncategorized (null categoryId) allowed for income/expense.
 
 ### 15.11 Recurring transactions
@@ -491,7 +494,7 @@ Debt 1─n DebtPayment; DebtPayment n─1 Transaction?
 
 ### 17.2 Key models (fields that carry rules)
 
-- **User**: id (cuid), email (unique), passwordHash, name, preferences (baseCurrency, locale, timezone, weekStart, dateFormat, theme, defaultAccountId?, nextIncomeDate?, expectedIncomeMinor?, emergencyFundMinor, dailyBaselineMinor?, onboardingCompleted). Preferences as typed columns or a validated JSON column — implementer chooses; Zod-validated either way.
+- **User**: id (cuid), email (unique), passwordHash, name, preferences (baseCurrency, locale, language (`id`/`en`), timezone, weekStart, dateFormat, theme, defaultAccountId?, nextIncomeDate?, expectedIncomeMinor?, emergencyFundMinor, dailyBaselineMinor?, onboardingCompleted). Preferences as typed columns or a validated JSON column — implementer chooses; Zod-validated either way.
 - **Account**: userId, name, type enum (CASH/BANK/EWALLET/SAVINGS/OTHER), currency, initialBalanceMinor BigInt, archivedAt?, color, icon. **No balance column.**
 - **Category**: userId, name, kind enum (INCOME/EXPENSE), icon (Lucide name), color (token key), archivedAt?, isDefault bool. Unique (userId, name, kind).
 - **Transaction**: userId, type enum (INCOME/EXPENSE/TRANSFER), amountMinor BigInt (unsigned except refunds), currency, accountId, toAccountId? (transfers), toAmountMinor?, fxRate? Decimal(20,10), categoryId? (null for transfers), description?, merchant?, notes?, transactionDate DateTime @db.Date, refundOfId?, recurringRuleId?, occurrenceDate? @db.Date, createdAt, updatedAt. Unique (recurringRuleId, occurrenceDate). Indexes: (userId, transactionDate), (accountId, transactionDate), (categoryId, transactionDate).
@@ -604,13 +607,13 @@ Route-level `loading.tsx` skeletons matching final layout (DESIGN.md §30); inli
 
 Ship-ready scope: auth + onboarding · accounts (multi, archive, default) · categories (defaults + management) · transactions (CRUD, quick-add, filters/search/pagination, transfers same-currency, refunds) · dashboard · budgets (overall + category monthly, thresholds) · savings goals (logical model) · PKL Survival Mode (full §15.8) · settings (core + PKL) · IDR/USD formatting + manual FX + N/A behavior · responsive mobile/desktop · neo-brutalism design system · test suite per §29.
 
-**MVP excludes:** recurring, bills, analytics page, calendar, debts, reports page/CSV, weekly budgets, dark theme polish beyond token swap, language switching. (Dashboard PKL card works without bills — `upcomingBills = 0` until bills ship; formula unchanged.)
+**MVP excludes:** recurring, bills, analytics page, calendar, debts, reports page/CSV, weekly budgets, dark theme polish beyond token swap. Indonesian and English interface switching is included by product decision on 2026-11-28. (Dashboard PKL card works without bills — `upcomingBills = 0` until bills ship; formula unchanged.)
 
 ## 31. Release Phases
 
 - **Phase 1 — MVP (P0):** §30. Target: usable daily during a PKL period. Milestones: M1 foundation (design tokens, auth, DB, layout) → M2 money core (accounts, categories, transactions, balances + tests) → M3 control (dashboard, budgets, goals) → M4 PKL mode → M5 mobile/a11y hardening.
 - **Phase 2 (P1):** recurring (confirm mode), bills + PKL integration, analytics page, reports + CSV, weekly budgets, password change, insights, TanStack table.
-- **Phase 3 (P2):** debts, calendar, XLSX/PDF, cross-currency transfers, auto-post recurring, balance trends, custom budgets, language switching, password reset email.
+- **Phase 3 (P2):** debts, calendar, XLSX/PDF, cross-currency transfers, auto-post recurring, balance trends, custom budgets, notification preferences, password reset email.
 - **Future (P3, deliberately deferred):** AI assistant, receipt OCR, live FX, bank sync/auto-import, investments, shared accounts, social, gamification, budget rollover, push notifications. **Reasoning:** each adds external dependencies, cost, or correctness risk disproportionate to the core survival-budgeting problem; solo-developer maintenance budget is the binding constraint.
 
 ## 32. Risks
@@ -629,7 +632,7 @@ Ship-ready scope: auth + onboarding · accounts (multi, archive, default) · cat
 
 - A1: Single-instance deployment for MVP (in-memory rate limiting acceptable); PostgreSQL provided externally (e.g., local Docker or hosted).
 - A2: Bun is the package manager (existing `bun.lock`); Next 16.4.6 / React 19.3 / Tailwind 4 baseline is kept.
-- A3: English UI strings for MVP; `id-ID` affects formatting only (FR-SET-005).
+- A3: Indonesian and English UI strings; Indonesian is the default for new users. Language is independent of `locale`, which controls number/date formatting (FR-SET-005).
 - A4: Users enter their own data; no migration from other apps in MVP (CSV import is P3).
 - A5: IDR has no fractional unit in this product (sen excluded by design).
 - A6: Email delivery infrastructure not available at MVP → no email verification/reset until P2.

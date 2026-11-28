@@ -16,6 +16,8 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Wallet } from "lucide-react";
 import { useQuickAdd } from "@/components/transactions/quick-add";
+import { useI18n } from "@/components/i18n/language-provider";
+import { enumLabel, isMessageKey, type Language, type MessageKey } from "@/lib/i18n";
 import {
   createAccountAction,
   updateAccountAction,
@@ -25,7 +27,7 @@ import {
   deleteAccountAction,
 } from "@/app/(app)/accounts/actions";
 
-const TYPE_LABELS: Record<string, string> = {
+const TYPE_LABELS: Record<string, MessageKey> = {
   CASH: "Cash",
   BANK: "Bank",
   EWALLET: "E-wallet",
@@ -44,12 +46,13 @@ export function AccountsManager({
   defaultAccountId: string | null;
   locale: string;
 }) {
+  const { language, t } = useI18n();
   const router = useRouter();
   const { openAddMoney } = useQuickAdd();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<AccountDTO | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AccountDTO | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; language: Language } | null>(null);
   const [pending, setPending] = useState(false);
 
   const active = accounts.filter((a) => !a.archived);
@@ -61,7 +64,7 @@ export function AccountsManager({
     const result = await action();
     setPending(false);
     if (!result.ok) {
-      setError(result.error ?? "Something went wrong.");
+      setError({ text: result.error ?? t("Something went wrong."), language });
       return false;
     }
     router.refresh();
@@ -70,18 +73,18 @@ export function AccountsManager({
 
   return (
     <div>
-      {error && (
+      {error?.language === language && (
         <p role="alert" className="mb-4 flex items-start gap-2 rounded-sm border-2 border-danger bg-surface p-3 text-sm font-medium">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {error}
+          {error.text}
         </p>
       )}
       <div className="flex flex-wrap gap-3">
         <Button onClick={openAddMoney} disabled={active.length === 0}>
-          <BanknoteArrowUp className="size-5" aria-hidden /> Add money
+          <BanknoteArrowUp className="size-5" aria-hidden /> {t("Add money")}
         </Button>
         <Button variant="secondary" onClick={() => setCreating(true)}>
-          <Plus className="size-5" aria-hidden /> Add account
+          <Plus className="size-5" aria-hidden /> {t("Add account")}
         </Button>
       </div>
 
@@ -89,8 +92,8 @@ export function AccountsManager({
         <div className="mt-6">
           <EmptyState
             icon={Wallet}
-            title="Add your first wallet"
-            description="Cash, bank, e-wallet — record where your money is so Dompetin can track it."
+            title={t("Add your first wallet")}
+            description={t("Cash, bank, e-wallet — record where your money is so Dompetin can track it.")}
           />
         </div>
       ) : (
@@ -114,13 +117,13 @@ export function AccountsManager({
 
       {archived.length > 0 && (
         <section className="mt-8">
-          <h2 className="font-display text-xl font-bold">Archived</h2>
+          <h2 className="font-display text-xl font-bold">{t("Archived")}</h2>
           <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {archived.map((account) => (
               <li key={account.id} className="rounded-sm border-2 border-border bg-muted p-4">
                 <Link href={`/accounts/${account.id}`} className="inline-flex min-h-11 items-center font-bold underline">{account.name}</Link>
                 <p className="text-sm text-muted-foreground">
-                  {TYPE_LABELS[account.type]} · {account.currency}
+                  {enumLabel(account.type, t)} · {account.currency}
                 </p>
                 <Button
                   variant="secondary"
@@ -128,7 +131,7 @@ export function AccountsManager({
                   loading={pending}
                   onClick={() => run(() => archiveAccountAction(account.id, false))}
                 >
-                  <ArchiveRestore className="size-4" aria-hidden /> Unarchive
+                  <ArchiveRestore className="size-4" aria-hidden /> {t("Unarchive")}
                 </Button>
               </li>
             ))}
@@ -136,7 +139,7 @@ export function AccountsManager({
         </section>
       )}
 
-      <Modal open={creating} onClose={() => setCreating(false)} title="New account">
+      <Modal open={creating} onClose={() => setCreating(false)} title={t("New account")}>
         <AccountForm
           locale={locale}
           pending={pending}
@@ -147,7 +150,7 @@ export function AccountsManager({
         />
       </Modal>
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Edit account">
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={t("Edit account")}>
         {editing && (
           <EditAccountForm
             account={editing}
@@ -165,16 +168,15 @@ export function AccountsManager({
         )}
       </Modal>
 
-      <Modal open={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title="Delete account?">
+      <Modal open={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title={t("Delete account?")}>
         {confirmDelete && (
           <div>
             <p className="text-sm">
-              Delete <strong>{confirmDelete.name}</strong>? Only accounts with no transactions can
-              be deleted. Otherwise, archive it to keep the history.
+              {t("Delete {name}? Only accounts with no transactions can be deleted. Otherwise, archive it to keep the history.", { name: confirmDelete.name })}
             </p>
             <div className="mt-4 flex gap-3">
               <Button variant="secondary" onClick={() => setConfirmDelete(null)}>
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button
                 variant="danger"
@@ -184,7 +186,7 @@ export function AccountsManager({
                   if (ok) setConfirmDelete(null);
                 }}
               >
-                Delete
+                {t("Delete")}
               </Button>
             </div>
           </div>
@@ -215,6 +217,7 @@ function AccountCard({
   onArchive: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useI18n();
   const negative = BigInt(balance) < 0n;
   return (
     <li className="rounded-sm border-2 border-border bg-surface p-4 shadow-md">
@@ -225,24 +228,24 @@ function AccountCard({
         <div className="min-w-0">
           <Link href={`/accounts/${account.id}`} className="inline-flex min-h-11 items-center break-words font-bold underline">{account.name}</Link>
           <p className="text-xs text-muted-foreground">
-            {TYPE_LABELS[account.type]} · {account.currency}
+            {enumLabel(account.type, t)} · {account.currency}
           </p>
         </div>
         {isDefault && (
           <span className="ml-auto rounded-sm border-2 border-border bg-primary px-2 py-0.5 text-xs font-bold uppercase">
-            Default
+            {t("Default")}
           </span>
         )}
       </div>
       <p className={`mt-3 text-2xl ${negative ? "text-danger" : ""}`}>
         <MoneyText minor={balance} currency={account.currency} locale={locale} />
-        {negative && <span className="ml-2 text-xs font-bold uppercase">Overdrawn</span>}
+        {negative && <span className="ml-2 text-xs font-bold uppercase">{t("Overdrawn")}</span>}
       </p>
       <div className="mt-3 flex flex-wrap gap-1">
-        <IconAction label="Edit" onClick={onEdit} icon={Pencil} />
-        {!isDefault && <IconAction label="Make default" onClick={onSetDefault} icon={Star} disabled={pending} />}
-        <IconAction label="Archive" onClick={onArchive} icon={Archive} disabled={pending} />
-        <IconAction label="Delete" onClick={onDelete} icon={Trash2} />
+        <IconAction label={t("Edit")} onClick={onEdit} icon={Pencil} />
+        {!isDefault && <IconAction label={t("Make default")} onClick={onSetDefault} icon={Star} disabled={pending} />}
+        <IconAction label={t("Archive")} onClick={onArchive} icon={Archive} disabled={pending} />
+        <IconAction label={t("Delete")} onClick={onDelete} icon={Trash2} />
       </div>
     </li>
   );
@@ -289,6 +292,7 @@ function AccountForm({
     icon: string;
   }) => void;
 }) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [type, setType] = useState("CASH");
   const [currency, setCurrency] = useState("IDR");
@@ -306,22 +310,22 @@ function AccountForm({
       noValidate
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="acc-name">Name</Label>
+        <Label htmlFor="acc-name">{t("Name")}</Label>
         <Input id="acc-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="acc-type">Type</Label>
+          <Label htmlFor="acc-type">{t("Type")}</Label>
           <Select id="acc-type" value={type} onChange={(e) => setType(e.target.value)}>
             {Object.entries(TYPE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </Select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="acc-currency">Currency</Label>
+          <Label htmlFor="acc-currency">{t("Currency")}</Label>
           <Select id="acc-currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
             <option value="IDR">IDR</option>
             <option value="USD">USD</option>
@@ -329,12 +333,12 @@ function AccountForm({
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="acc-balance">Initial balance</Label>
+        <Label htmlFor="acc-balance">{t("Initial balance")}</Label>
         <MoneyInput id="acc-balance" locale={locale} required value={initialBalance} onValueChange={setInitialBalance} />
       </div>
       <ColorIconPicker color={color} icon={icon} onColor={setColor} onIcon={setIcon} />
       <Button type="submit" loading={pending} className="w-full">
-        Create account
+        {t("Create account")}
       </Button>
     </form>
   );
@@ -353,6 +357,7 @@ function EditAccountForm({
   onSubmit: (input: { name: string; type: string; color: string; icon: string }) => void;
   onAdjustBalance: (amount: string) => void;
 }) {
+  const { t } = useI18n();
   const [name, setName] = useState(account.name);
   const [type, setType] = useState<string>(account.type);
   const [color, setColor] = useState(account.color);
@@ -370,22 +375,22 @@ function EditAccountForm({
         noValidate
       >
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="edit-name">Name</Label>
+          <Label htmlFor="edit-name">{t("Name")}</Label>
           <Input id="edit-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="edit-type">Type</Label>
+          <Label htmlFor="edit-type">{t("Type")}</Label>
           <Select id="edit-type" value={type} onChange={(e) => setType(e.target.value)}>
             {Object.entries(TYPE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </Select>
         </div>
         <ColorIconPicker color={color} icon={icon} onColor={setColor} onIcon={setIcon} />
         <Button type="submit" loading={pending} className="w-full">
-          Save changes
+          {t("Save changes")}
         </Button>
       </form>
       <form
@@ -396,15 +401,15 @@ function EditAccountForm({
         className="flex flex-col gap-2 border-t-2 border-border pt-4"
         noValidate
       >
-        <Label htmlFor="edit-balance">Adjust initial balance ({account.currency})</Label>
+        <Label htmlFor="edit-balance">{t("Adjust initial balance ({currency})", { currency: account.currency })}</Label>
         <div className="flex gap-2">
-          <MoneyInput id="edit-balance" locale={locale} required placeholder="New initial balance" value={balance} onValueChange={setBalance} />
+          <MoneyInput id="edit-balance" locale={locale} required placeholder={t("New initial balance")} value={balance} onValueChange={setBalance} />
           <Button type="submit" variant="secondary" loading={pending}>
-            Adjust
+            {t("Adjust")}
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Currency cannot be changed after creation. Current balance stays derived from history.
+          {t("Currency cannot be changed after creation. Current balance stays derived from history.")}
         </p>
       </form>
     </div>
@@ -422,15 +427,16 @@ function ColorIconPicker({
   onColor: (c: string) => void;
   onIcon: (i: string) => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-bold">Color & icon</span>
+      <span className="text-sm font-bold">{t("Color & icon")}</span>
       <div className="flex flex-wrap gap-2">
         {COLOR_TOKENS.map((token) => (
           <button
             key={token}
             type="button"
-            aria-label={`Color ${token}`}
+            aria-label={t("Color {name}", { name: t(token) })}
             aria-pressed={color === token}
             onClick={() => onColor(token)}
             className={`size-9 rounded-sm border-2 border-border ${COLOR_CLASSES[token]} ${color === token ? "shadow-sm ring-2 ring-foreground ring-offset-2" : ""}`}
@@ -443,7 +449,7 @@ function ColorIconPicker({
             <button
               key={name}
               type="button"
-              aria-label={`Icon ${name}`}
+              aria-label={t("Icon {name}", { name: isMessageKey(name) ? t(name) : name })}
               aria-pressed={icon === name}
               onClick={() => onIcon(name)}
               className={`flex size-11 items-center justify-center rounded-sm border-2 border-border ${icon === name ? "bg-primary shadow-sm" : "bg-surface hover:bg-muted"}`}

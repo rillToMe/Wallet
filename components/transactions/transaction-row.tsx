@@ -2,14 +2,18 @@ import { ArrowLeftRight, TrendingDown, TrendingUp } from "lucide-react";
 import type { TransactionDTO } from "@/lib/services/dto";
 import { DynamicIcon, COLOR_CLASSES } from "@/lib/icons";
 import { MoneyText } from "@/components/ui/money-text";
+import { enumLabel, getTranslator, type Language } from "@/lib/i18n";
 
 export function TransactionRow({
   transaction: t,
   locale,
+  language,
 }: {
   transaction: TransactionDTO;
   locale: string;
+  language: Language;
 }) {
+  const translate = getTranslator(language);
   const isTransfer = t.type === "TRANSFER";
   const isIncome = t.type === "INCOME";
   const isRefund = !isIncome && !isTransfer && BigInt(t.amountMinor) < 0n;
@@ -40,10 +44,10 @@ export function TransactionRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">
-          {t.description || t.categoryName || (isTransfer ? "Transfer" : t.type === "INCOME" ? "Income" : "Expense")}
+          {t.description || t.categoryName || enumLabel(t.type, translate)}
           {isRefund && (
             <span className="ml-2 rounded-sm border border-border bg-surface px-1 text-xs font-bold uppercase">
-              Refund
+              {translate("Refund")}
             </span>
           )}
         </span>
@@ -62,7 +66,7 @@ export function TransactionRow({
         ) : (
           <TrendingDown className="size-3.5" aria-hidden />
         )}
-        <span className="sr-only">{t.type}</span>
+        <span className="sr-only">{enumLabel(t.type, translate)}</span>
       </span>
       <span className="shrink-0 text-base">
         {sign}

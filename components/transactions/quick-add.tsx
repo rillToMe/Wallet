@@ -12,6 +12,7 @@ import type { AccountDTO, CategoryDTO, TransactionDTO } from "@/lib/services/dto
 import { Modal } from "@/components/ui/modal";
 import { TransactionForm } from "./transaction-form";
 import { createTransactionAction } from "@/app/(app)/transactions/actions";
+import { useI18n } from "@/components/i18n/language-provider";
 
 interface QuickAddContextValue {
   openQuickAdd: () => void;
@@ -42,6 +43,7 @@ export function QuickAddProvider({
   timezone: string;
   locale: string;
 }) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<"transaction" | "income" | null>(null);
   const openQuickAdd = useCallback(() => setMode("transaction"), []);
   const openAddMoney = useCallback(() => setMode("income"), []);
@@ -71,17 +73,17 @@ export function QuickAddProvider({
   return (
     <QuickAddContext.Provider value={{ openQuickAdd, openAddMoney }}>
       {children}
-      <Modal open={mode !== null} onClose={() => setMode(null)} title={mode === "income" ? "Add money" : "Add transaction"}>
+      <Modal open={mode !== null} onClose={() => setMode(null)} title={t(mode === "income" ? "Add money" : "Add transaction")}>
         {accounts.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Create an account first — transactions need a wallet.
+            {t("Create an account first — transactions need a wallet.")}
           </p>
         ) : (
           mode !== null && (
             <>
               {mode === "income" && (
                 <p className="mb-4 text-sm text-muted-foreground">
-                  Choose a wallet and enter the amount received. This will be recorded as income.
+                  {t("Choose a wallet and enter the amount received. This will be recorded as income.")}
                 </p>
               )}
               <TransactionForm
@@ -91,7 +93,7 @@ export function QuickAddProvider({
                 defaultAccountId={defaultAccountId}
                 recentExpenses={recentExpenses}
                 incomeOnly={mode === "income"}
-                submitLabel={mode === "income" ? "Add money" : "Save"}
+                submitLabel={t(mode === "income" ? "Add money" : "Save")}
                 onSubmit={createTransactionAction}
                 onDone={() => setMode(null)}
                 timezone={timezone}

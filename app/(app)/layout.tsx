@@ -10,11 +10,13 @@ import { QuickAddProvider } from "@/components/transactions/quick-add";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { cleanupStoredFiles } from "@/lib/storage/files";
 import { isStorageConfigured } from "@/lib/storage/r2";
+import { getTranslations } from "@/lib/i18n/server";
 
 // Session-gated routes block on the server (Next 16 instant-navigation opt-out).
 export const instant = false;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const t = await getTranslations();
   const session = await getSession();
   if (!session) redirect("/login");
 
@@ -57,7 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="flex min-w-0 flex-1 flex-col pb-24 md:pb-0">
           <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b-2 border-border bg-background px-4 py-2 md:hidden">
             <Link href="/" className="inline-flex min-h-11 items-center font-display text-xl font-bold">Dompetin</Link>
-            <Link href="/profile" aria-label={`Open profile for ${user.name}`} className="rounded-full focus-visible:outline-offset-4"><UserAvatar name={user.name} image={user.image} /></Link>
+            <Link href="/profile" aria-label={t("Open profile for {name}", { name: user.name })} className="rounded-full focus-visible:outline-offset-4"><UserAvatar name={user.name} image={user.image} /></Link>
           </header>
           {children}
         </div>

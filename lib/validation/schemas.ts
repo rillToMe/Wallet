@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MAX_PROFILE_PHOTO_BYTES, PROFILE_PHOTO_TYPES } from "../profile-photo";
 
 export const currencySchema = z.enum(["IDR", "USD"]);
+export const languageSchema = z.enum(["id", "en"]);
 
 // Plain decimal string; '.' decimal separator only. Precision and range are
 // enforced by parseMinorUnits per currency (PRD §15.1, §18).

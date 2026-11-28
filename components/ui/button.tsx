@@ -13,8 +13,8 @@ const variantClasses: Record<Variant, string> = {
 };
 
 const sizeClasses: Record<Size, string> = {
-  md: "h-11 px-4 text-base",
-  lg: "h-13 px-6 text-base",
+  md: "min-h-11 px-4 py-2 text-base",
+  lg: "min-h-13 px-6 py-3 text-base",
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -31,7 +31,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     <button
       ref={ref}
       disabled={disabled || loading}
-      className={`inline-flex min-w-11 items-center justify-center gap-2 rounded-sm border-2 font-bold transition-transform duration-150 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-lg active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:transform-none ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex min-w-11 max-w-full items-center justify-center gap-2 rounded-sm border-2 font-bold transition-transform duration-150 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-lg active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none disabled:transform-none ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...props}
     >
       {loading && <Loader2 className="size-5 animate-spin" aria-hidden />}

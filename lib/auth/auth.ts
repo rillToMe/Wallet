@@ -4,6 +4,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import bcrypt from "bcryptjs";
 import { prisma } from "../db/prisma";
 import { seedDefaultCategories } from "../services/categories";
+import { LANGUAGE_COOKIE, resolveLanguage } from "../i18n";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -27,6 +28,9 @@ export const auth = betterAuth({
   },
   user: {
     modelName: "User",
+    additionalFields: {
+      language: { type: "string", required: false, defaultValue: "id", input: false },
+    },
   },
   account: {
     modelName: "AuthAccount",
@@ -35,9 +39,20 @@ export const auth = betterAuth({
     modelName: "Verification",
   },
   databaseHooks: {
+    session: {
+      create: {
+        after: async (session, context) => {
+          const user = await prisma.user.findUniqueOrThrow({ where: { id: session.userId }, select: { language: true } });
+          await context?.setCookie(LANGUAGE_COOKIE, resolveLanguage(user.language), {
+            path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+          });
+        },
+      },
+    },
     user: {
       create: {
-        before: async (user) => ({ data: { ...user, image: null } }),
+        before: async (user, context) => ({ data: { ...user, image: null, language: resolveLanguage(context?.getCookie(LANGUAGE_COOKIE)) } }),
         after: async (user) => {
           await seedDefaultCategories(user.id);
         },

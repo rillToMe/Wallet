@@ -11,6 +11,10 @@ import { AddTransactionButton } from "@/components/dashboard/add-button";
 import { BudgetCard } from "@/components/budgets/budget-card";
 import { GoalCard } from "@/components/goals/goal-card";
 import { PklCard } from "@/components/pkl/pkl-card";
+import { getLanguage } from "@/lib/i18n/server";
+import { getTranslator, isMessageKey } from "@/lib/i18n";
+
+export const instant = false;
 
 const PRESETS: PeriodPreset[] = ["this-month", "last-month", "last-30d", "custom"];
 
@@ -19,6 +23,8 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ period?: string; from?: string; to?: string }>;
 }) {
+  const language = await getLanguage();
+  const t = getTranslator(language);
   const session = await getSession();
   const userId = session!.user.id;
   const params = await searchParams;
@@ -27,12 +33,13 @@ export default async function DashboardPage({
     : "this-month";
 
   const data = await getDashboardData(userId, preset, params);
+  const periodLabel = isMessageKey(data.periodLabel) ? t(data.periodLabel) : data.periodLabel;
   const netNegative = data.net !== null && BigInt(data.net) < 0n;
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-3xl font-bold">Dashboard</h1>
+        <h1 className="font-display text-3xl font-bold">{t("Home")}</h1>
         <PeriodSelector value={preset} />
       </div>
 
@@ -40,14 +47,14 @@ export default async function DashboardPage({
         <div className="mt-8">
           <EmptyState
             icon={Wallet}
-            title="Add your first wallet"
-            description="Dompetin needs at least one account before it can show your financial picture."
+            title={t("Add your first wallet")}
+            description={t("Dompetin needs at least one account before it can show your financial picture.")}
             action={
               <Link
                 href="/accounts"
                 className="inline-flex h-11 items-center rounded-sm border-2 border-border bg-primary px-4 font-bold shadow-md"
               >
-                Go to Accounts
+                {t("Go to Accounts")}
               </Link>
             }
           />
@@ -56,7 +63,7 @@ export default async function DashboardPage({
         <>
           <section className="mt-6 grid gap-4 lg:grid-cols-12">
             <div className="rounded-md border-[3px] border-border bg-primary p-5 shadow-lg lg:col-span-7">
-              <p className="text-sm font-bold uppercase tracking-wide">Total balance</p>
+              <p className="text-sm font-bold uppercase tracking-wide">{t("Total balance")}</p>
               {data.balanceTotal !== null ? (
                 <p className="mt-2 text-4xl md:text-5xl">
                   <MoneyText minor={data.balanceTotal} currency={data.baseCurrency} locale={data.locale} />
@@ -65,7 +72,7 @@ export default async function DashboardPage({
                 <div className="mt-2">
                   <p className="font-display text-3xl font-bold">N/A</p>
                   <p className="mt-1 text-sm font-medium">
-                    Add an exchange rate in Settings to combine currencies.
+                    {t("Add an exchange rate in Settings to combine currencies.")}
                   </p>
                   <ul className="mt-2 flex flex-wrap gap-3">
                     {data.balanceByCurrency.map((b) => (
@@ -77,26 +84,26 @@ export default async function DashboardPage({
                 </div>
               )}
               <Link href="/accounts" className="mt-3 inline-flex items-center gap-1 text-sm font-bold underline decoration-2">
-                View accounts <ArrowUpRight className="size-4" aria-hidden />
+                {t("View accounts")} <ArrowUpRight className="size-4" aria-hidden />
               </Link>
             </div>
-            <div className="lg:col-span-5"><PklCard data={data.pkl} /></div>
+            <div className="lg:col-span-5"><PklCard data={data.pkl} language={language} /></div>
           </section>
           <section className="mt-6 grid gap-4 sm:grid-cols-3">
-              <StatCard label={`Income · ${data.periodLabel}`} minor={data.income} currency={data.baseCurrency} locale={data.locale} icon={TrendingUp} tone="bg-accent" />
-              <StatCard label={`Expenses · ${data.periodLabel}`} minor={data.expenses} currency={data.baseCurrency} locale={data.locale} icon={TrendingDown} tone="bg-secondary" />
-              <StatCard label="Net cash flow" minor={data.net} currency={data.baseCurrency} locale={data.locale} icon={Scale} tone={netNegative ? "bg-danger" : "bg-success"} />
+              <StatCard label={t("Income · {period}", { period: periodLabel })} minor={data.income} currency={data.baseCurrency} locale={data.locale} icon={TrendingUp} tone="bg-accent" />
+              <StatCard label={t("Expenses · {period}", { period: periodLabel })} minor={data.expenses} currency={data.baseCurrency} locale={data.locale} icon={TrendingDown} tone="bg-secondary" />
+              <StatCard label={t("Net cash flow")} minor={data.net} currency={data.baseCurrency} locale={data.locale} icon={Scale} tone={netNegative ? "bg-danger" : "bg-success"} />
           </section>
 
           <section className="mt-6 grid gap-4 lg:grid-cols-12">
-            <div className="rounded-sm border-2 border-border bg-surface p-5 shadow-md lg:col-span-7">
+            <div className="min-w-0 rounded-sm border-2 border-border bg-surface p-5 shadow-md lg:col-span-7">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-xl font-bold">Spending by category</h2>
-                <span className="text-xs text-muted-foreground">{data.periodLabel}</span>
+                <h2 className="font-display text-xl font-bold">{t("Spending by category")}</h2>
+                <span className="text-xs text-muted-foreground">{periodLabel}</span>
               </div>
-              {!data.categoriesAvailable ? <p className="mt-4 text-sm">N/A — add missing exchange rates in Settings.</p> : data.categories.length === 0 ? (
+              {!data.categoriesAvailable ? <p className="mt-4 text-sm">{t("N/A — add missing exchange rates in Settings.")}</p> : data.categories.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">
-                  No expenses in this period yet.
+                  {t("No expenses in this period yet.")}
                 </p>
               ) : (
                 <ul className="mt-4 flex flex-col gap-3">
@@ -108,7 +115,7 @@ export default async function DashboardPage({
                             <span className={`flex size-6 items-center justify-center rounded-sm border-2 border-border ${COLOR_CLASSES[c.color] ?? "bg-muted"}`}>
                               <DynamicIcon name={c.icon} className="size-3.5" />
                             </span>
-                            {c.name}
+                            {c.id === "__other" ? t("Other") : c.id === null ? t("Uncategorized") : c.name}
                           </span>
                           <span className="tabular-nums">
                             <MoneyText minor={c.minor} currency={data.baseCurrency} locale={data.locale} />
@@ -128,19 +135,19 @@ export default async function DashboardPage({
               )}
             </div>
 
-            <div className="rounded-sm border-2 border-border bg-surface p-5 shadow-md lg:col-span-5">
+            <div className="min-w-0 rounded-sm border-2 border-border bg-surface p-5 shadow-md lg:col-span-5">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-xl font-bold">Recent transactions</h2>
+                <h2 className="font-display text-xl font-bold">{t("Recent transactions")}</h2>
                 <Link href="/transactions" className="inline-flex items-center gap-1 text-sm font-bold underline decoration-2">
-                  All <ArrowUpRight className="size-4" aria-hidden />
+                  {t("All")} <ArrowUpRight className="size-4" aria-hidden />
                 </Link>
               </div>
               {data.recent.length === 0 ? (
                 <div className="mt-4">
                   <EmptyState
                     icon={ArrowLeftRight}
-                    title="Nothing recorded yet"
-                    description="Record your first expense — it takes seconds."
+                    title={t("Nothing recorded yet")}
+                    description={t("Record your first expense — it takes seconds.")}
                     action={<AddTransactionButton />}
                   />
                 </div>
@@ -148,7 +155,7 @@ export default async function DashboardPage({
                 <ul className="mt-3 divide-y-2 divide-border">
                   {data.recent.map((t) => (
                     <li key={t.id} className="py-2.5">
-                      <TransactionRow transaction={t} locale={data.locale} />
+                      <TransactionRow transaction={t} locale={data.locale} language={language} />
                     </li>
                   ))}
                 </ul>
@@ -156,14 +163,14 @@ export default async function DashboardPage({
             </div>
           </section>
           <section className="mt-8">
-            <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-display text-xl font-bold">Monthly budgets</h2><Link href="/budgets" className="inline-flex min-h-11 items-center font-bold underline">Manage budgets</Link></div>
-            <div className="grid gap-4 md:grid-cols-2">{data.budgets.map((budget) => <BudgetCard key={budget.id} budget={budget} locale={data.locale} />)}</div>
-            {data.budgets.length === 0 && <p>No monthly budget yet. Set a budget to track your spending.</p>}
+            <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-display text-xl font-bold">{t("Monthly budgets")}</h2><Link href="/budgets" className="inline-flex min-h-11 items-center font-bold underline">{t("Manage budgets")}</Link></div>
+            <div className="grid gap-4 md:grid-cols-2">{data.budgets.map((budget) => <BudgetCard key={budget.id} budget={budget} locale={data.locale} language={language} />)}</div>
+            {data.budgets.length === 0 && <p>{t("No monthly budget yet. Set a budget to track your spending.")}</p>}
           </section>
           <section className="mt-8">
-            <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-display text-xl font-bold">Savings goals</h2><Link href="/goals" className="inline-flex min-h-11 items-center font-bold underline">Manage goals</Link></div>
-            <div className="grid gap-4 md:grid-cols-3">{data.goals.map((goal) => <GoalCard key={goal.id} goal={goal} locale={data.locale} />)}</div>
-            {data.goals.length === 0 && <p>No active savings goals yet.</p>}
+            <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-display text-xl font-bold">{t("Savings goals")}</h2><Link href="/goals" className="inline-flex min-h-11 items-center font-bold underline">{t("Manage goals")}</Link></div>
+            <div className="grid gap-4 md:grid-cols-3">{data.goals.map((goal) => <GoalCard key={goal.id} goal={goal} locale={data.locale} language={language} />)}</div>
+            {data.goals.length === 0 && <p>{t("No active savings goals yet.")}</p>}
           </section>
         </>
       )}

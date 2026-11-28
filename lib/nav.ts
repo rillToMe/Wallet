@@ -8,9 +8,10 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react";
+import type { MessageKey } from "./i18n";
 
 export interface NavItem {
-  label: string;
+  label: MessageKey;
   href: string;
   icon: LucideIcon;
   shipped: boolean;
@@ -19,7 +20,7 @@ export interface NavItem {
 // DESIGN.md §17 — unshipped items are not rendered (no dead links).
 // Flip `shipped` as each milestone lands.
 export const NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", href: "/", icon: LayoutDashboard, shipped: true },
+  { label: "Home", href: "/", icon: LayoutDashboard, shipped: true },
   { label: "Transactions", href: "/transactions", icon: ArrowLeftRight, shipped: true },
   { label: "Accounts", href: "/accounts", icon: Wallet, shipped: true },
   { label: "Budgets", href: "/budgets", icon: PiggyBank, shipped: true },

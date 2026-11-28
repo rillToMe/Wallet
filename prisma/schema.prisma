@@ -84,6 +84,7 @@ model User {
 
   baseCurrency        String    @default("IDR")
   locale              String    @default("id-ID")
+  language            String    @default("id")
   timezone            String    @default("Asia/Jakarta")
   weekStart           WeekStart @default(MONDAY)
   dateFormat          String    @default("dd/MM/yyyy")

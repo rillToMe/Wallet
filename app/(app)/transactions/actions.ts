@@ -7,15 +7,9 @@ import {
   transactionFiltersSchema,
 } from "@/lib/validation/schemas";
 import * as transactions from "@/lib/services/transactions";
-import { ServiceError } from "@/lib/services/errors";
+import { actionError as fail } from "@/lib/services/action-errors";
 import { toTransactionDTO, type TransactionDTO } from "@/lib/services/dto";
 import type { ActionResult } from "../accounts/actions";
-
-function fail(error: unknown): ActionResult<never> {
-  if (error instanceof ServiceError) return { ok: false, error: error.message };
-  console.error("[transactions action]", error instanceof Error ? error.name : "unknown");
-  return { ok: false, error: "Something went wrong. Please try again." };
-}
 
 export async function createTransactionAction(
   input: unknown,
@@ -23,7 +17,7 @@ export async function createTransactionAction(
   try {
     const userId = await requireUserId();
     const parsed = createTransactionSchema.safeParse(input);
-    if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+    if (!parsed.success) return fail(parsed.error);
     const transaction = await transactions.createTransaction(userId, parsed.data);
     const full = await transactions.getTransaction(userId, transaction.id);
     revalidatePath("/", "layout");
@@ -40,7 +34,7 @@ export async function updateTransactionAction(
   try {
     const userId = await requireUserId();
     const parsed = createTransactionSchema.safeParse(input);
-    if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+    if (!parsed.success) return fail(parsed.error);
     await transactions.updateTransaction(userId, id, parsed.data);
     const full = await transactions.getTransaction(userId, id);
     revalidatePath("/", "layout");
@@ -67,7 +61,7 @@ export async function listTransactionsAction(input: unknown): Promise<
   try {
     const userId = await requireUserId();
     const parsed = transactionFiltersSchema.safeParse(input);
-    if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+    if (!parsed.success) return fail(parsed.error);
     const result = await transactions.listTransactions(userId, parsed.data);
     return {
       ok: true,

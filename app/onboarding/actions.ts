@@ -3,11 +3,10 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUserId } from "@/lib/auth/session";
-import { prisma } from "@/lib/db/prisma";
 import { serializableTransaction } from "@/lib/db/transaction";
 import { calendarDateSchema, createAccountSchema, moneyInputSchema } from "@/lib/validation/schemas";
 import { parseMinorUnits } from "@/lib/domain/money";
-import { ServiceError } from "@/lib/services/errors";
+import { actionError } from "@/lib/services/action-errors";
 
 const onboardingSchema = z.object({
   baseCurrency: z.enum(["IDR", "USD"]),
@@ -23,7 +22,7 @@ export async function completeOnboardingAction(
   try {
     const userId = await requireUserId();
     const parsed = onboardingSchema.safeParse(input);
-    if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+    if (!parsed.success) return actionError(parsed.error);
     const { baseCurrency, timezone, account, nextIncomeDate, expectedIncome } = parsed.data;
     await serializableTransaction(async (tx) => {
       const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
@@ -32,9 +31,7 @@ export async function completeOnboardingAction(
       await tx.user.update({ where: { id: userId }, data: { baseCurrency, pklCurrency: baseCurrency, timezone, defaultAccountId: first.id, nextIncomeDate, expectedIncomeMinor: expectedIncome ? parseMinorUnits(expectedIncome, baseCurrency) : null, onboardingCompleted: true } });
     });
   } catch (error) {
-    if (error instanceof ServiceError) return { ok: false, error: error.message };
-    console.error("[onboarding]", error instanceof Error ? error.name : "unknown");
-    return { ok: false, error: "Something went wrong. Please try again." };
+    return actionError(error);
   }
   redirect("/");
 }

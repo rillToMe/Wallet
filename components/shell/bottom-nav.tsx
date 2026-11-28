@@ -7,10 +7,13 @@ import { useState } from "react";
 import { shippedNavItems } from "@/lib/nav";
 import { Modal } from "@/components/ui/modal";
 import { useQuickAdd } from "@/components/transactions/quick-add";
+import { useI18n } from "@/components/i18n/language-provider";
+import type { MessageKey } from "@/lib/i18n";
 
 const PRIMARY = ["/", "/transactions", "/pkl"];
 
 export function BottomNav() {
+  const { t } = useI18n();
   const pathname = usePathname();
   const { openQuickAdd } = useQuickAdd();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -21,7 +24,7 @@ export function BottomNav() {
   return (
     <>
       <nav
-        aria-label="Primary mobile"
+        aria-label={t("Primary mobile")}
         className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-stretch border-t-[3px] border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {primary.slice(0, 2).map((item) => (
@@ -31,7 +34,7 @@ export function BottomNav() {
           <button
             type="button"
             onClick={openQuickAdd}
-            aria-label="Add transaction"
+            aria-label={t("Add transaction")}
             className="absolute -top-5 flex size-14 items-center justify-center rounded-full border-[3px] border-border bg-primary shadow-md active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
           >
             <Plus className="size-7" aria-hidden />
@@ -47,13 +50,13 @@ export function BottomNav() {
             className="flex flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold text-muted-foreground"
           >
             <Menu className="size-5" aria-hidden />
-            More
+            {t("More")}
           </button>
         ) : (
           <div className="flex-1" />
         )}
       </nav>
-      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title="Menu">
+      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title={t("Menu")}>
         <ul className="flex flex-col gap-1">
           {rest.map((item) => {
             const Icon = item.icon;
@@ -65,7 +68,7 @@ export function BottomNav() {
                   className="flex h-11 items-center gap-3 rounded-sm border-2 border-transparent px-3 text-sm font-bold hover:bg-muted"
                 >
                   <Icon className="size-5" aria-hidden />
-                  {item.label}
+                  {t(item.label)}
                 </Link>
               </li>
             );
@@ -80,9 +83,10 @@ function NavLink({
   item,
   active,
 }: {
-  item: { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+  item: { href: string; label: MessageKey; icon: React.ComponentType<{ className?: string }> };
   active: boolean;
 }) {
+  const { t } = useI18n();
   const Icon = item.icon;
   return (
     <Link
@@ -95,7 +99,7 @@ function NavLink({
       <span className={`flex size-7 items-center justify-center rounded-sm border-2 ${active ? "border-border bg-primary" : "border-transparent"}`}>
         <Icon className="size-4" />
       </span>
-      {item.label}
+      {t(item.label)}
     </Link>
   );
 }

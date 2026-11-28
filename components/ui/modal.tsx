@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { useI18n } from "@/components/i18n/language-provider";
 
 export function Modal({
   open,
@@ -14,6 +15,7 @@ export function Modal({
   title: string;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -39,7 +41,7 @@ export function Modal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t("Close")}
           className="flex size-11 items-center justify-center rounded-sm border-2 border-border bg-surface shadow-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
         >
           <X className="size-5" aria-hidden />

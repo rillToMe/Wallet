@@ -3,8 +3,12 @@ import { prisma } from "@/lib/db/prisma";
 import { listTransactions } from "@/lib/services/transactions";
 import { toAccountDTO, toCategoryDTO, toTransactionDTO } from "@/lib/services/dto";
 import { TransactionsView } from "@/components/transactions/transactions-view";
+import { getTranslations } from "@/lib/i18n/server";
+
+export const instant = false;
 
 export default async function TransactionsPage() {
+  const t = await getTranslations();
   const session = await getSession();
   const userId = session!.user.id;
 
@@ -23,10 +27,10 @@ export default async function TransactionsPage() {
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
-      <h1 className="font-display text-3xl font-bold">Transactions</h1>
+      <h1 className="font-display text-3xl font-bold">{t("Transactions")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Every record of your money.
-        <span className="hidden md:inline"> Press <kbd className="rounded-sm border-2 border-border bg-muted px-1.5 font-bold">N</kbd> to add one fast.</span>
+        {t("Every record of your money.")}
+        <span className="hidden md:inline"> {t("Press N to add one fast.")}</span>
       </p>
       <div className="mt-6">
         <TransactionsView

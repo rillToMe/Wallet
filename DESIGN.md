@@ -124,7 +124,7 @@ Roles: inline gap 8 · form field gap 16 · card padding 20 (mobile 16) · card 
 
 ## 12. Grid
 
-Desktop content: 12-column grid, 24px gutters, max content width **1200px**, centered. Dashboard spans: hero balance 7 cols + PKL card 5 cols; stat trio 4/4/4; category chart 7 + budgets 5; goals 5 + recent transactions 7. Tablet: 8 columns, 16px gutters. Mobile: single column, 16px gutters.
+Desktop content: 12-column grid, 24px gutters, max content width **1200px**, centered. Home spans: hero balance 7 cols + PKL card 5 cols; stat trio 4/4/4; category chart 7 + budgets 5; goals 5 + recent transactions 7. Tablet: 8 columns, 16px gutters. Mobile: single column, 16px gutters.
 
 ## 13. Responsive Breakpoints (Tailwind defaults)
 
@@ -142,7 +142,7 @@ Sidebar collapses to **72px icon rail** (icons 24px, labels via tooltip; active 
 
 ## 16. Mobile Layout (< 768)
 
-No sidebar. Top bar: page title + context action. **Bottom navigation** fixed, 64px + safe-area inset, surface, 3px top border, 5 slots: Dashboard (`layout-dashboard`), Transactions (`arrow-left-right`), center **FAB slot**, PKL (`life-buoy`), More (`menu`). FAB: 56×56 yellow circle-ish (`radius-full`), 3px border, shadow-md, `plus` icon 28px, raised −16px above the bar; opens quick-add bottom sheet. "More" opens a full-screen menu sheet listing remaining nav items + settings. Content bottom padding 96px so nothing hides behind the bar. Forms and detail views are full-screen sheets; cards single column; tables render as transaction card lists (§23).
+No sidebar. Top bar: page title + context action. **Bottom navigation** fixed, 64px + safe-area inset, surface, 3px top border, 5 slots: Home (`layout-dashboard`), Transactions (`arrow-left-right`), center **FAB slot**, PKL (`life-buoy`), More (`menu`). FAB: 56×56 yellow circle-ish (`radius-full`), 3px border, shadow-md, `plus` icon 28px, raised −16px above the bar; opens quick-add bottom sheet. "More" opens a full-screen menu sheet listing remaining nav items + settings. Content bottom padding 96px so nothing hides behind the bar. Forms and detail views are full-screen sheets; cards single column; tables render as transaction card lists (§23).
 
 Every authenticated app page shares a sticky mobile header with the Dompetin wordmark on the left and a 44px circular profile link on the right. Page titles and actions remain in the content below this header. The avatar opens `/profile`; forms and dialogs render above the header.
 
@@ -152,7 +152,7 @@ Full product nav (PRD §11), Lucide icons:
 
 | Item | Icon | Route | Ships in |
 |------|------|-------|----------|
-| Dashboard | `layout-dashboard` | `/` | MVP |
+| Home | `layout-dashboard` | `/` | MVP |
 | Transactions | `arrow-left-right` | `/transactions` | MVP |
 | Accounts | `wallet` | `/accounts` | MVP |
 | Budgets | `piggy-bank` | `/budgets` | MVP |
@@ -171,7 +171,7 @@ Settings uses one vertical menu of collapsible sections on all screen sizes, wit
 
 Personal details and photo controls live on `/profile`, separate from the App preferences section in Settings. The profile page uses the shared form primitives, a 96px avatar and stacked sections for photo and personal details. The avatar is the photo picker: hover or keyboard focus reveals a centered Lucide pencil on a translucent ink overlay, while touch devices keep the overlay visible. Selecting a file uploads it immediately. Show a busy indicator during upload and inline success/error feedback. Do not render separate photo save/remove buttons or a visible file input.
 
-## 18. Dashboard Layout
+## 18. Home Layout
 
 Order (top→bottom): (1) hero row — **Total Balance** card (yellow, emphasis border, `display` number, per-currency subtotals when N/A) + **PKL card** (surface, safe-to-spend `money-lg`, days-to-income chip, status chip, link). (2) Stat trio — Income (blue block), Expenses (pink block), Net (green/red by sign, icon + label). (3) Category breakdown (top 6 + Other) + Budget progress list. (4) Goals overview + Recent transactions (5 rows). Period selector: segmented preset chips + custom range popover; selection reflected in URL search param. Every card header links to its feature page (`arrow-up-right` icon). Empty states per §29.
 
@@ -186,6 +186,8 @@ Order (top→bottom): (1) hero row — **Total Balance** card (yellow, emphasis 
 ## 20. Forms
 
 Labels above inputs (small, body-strong). Inputs: 44px min height, surface, 2px border, radius-sm, 16px padding-x; focus: `outline: 3px solid var(--color-accent); outline-offset: 2px` (border stays ink). Error: border danger + message below with `circle-alert` icon 14px, `aria-describedby` wired; error summary at top on submit failure. Selects/popovers styled identically. Segmented controls: 2px border container, active segment yellow fill + 2px internal border. Checkbox/radio: 20px box, 2px border, checked = ink fill + white check (accent surfaces use ink check). Disabled: muted fill, muted-text, no shadow, `cursor-not-allowed`. Money inputs show currency symbol prefix block (muted fill, 2px right border).
+
+Language selectors use the shared labeled Select with the autonyms “Bahasa Indonesia” and “English”, without flag icons. Place the selector above the form fields on login, registration and onboarding, and at the start of App preferences in Settings. Apply the selection immediately and show an inline error if saving fails. Keep number/date locale as a separate preference with explanatory text. Translated labels and buttons may wrap while keeping tap targets at least 44px tall. Check long Indonesian labels at 360px. Common Indonesian terms: Accounts → Dompet, Income → Pemasukan, Expenses → Pengeluaran, Budgets → Anggaran, Savings goals → Target tabungan, Expected income → Perkiraan pemasukan berikutnya. Keep stored names and notes in the user's original wording.
 
 ## 21. Buttons
 

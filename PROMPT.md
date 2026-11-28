@@ -320,6 +320,8 @@ Ensure atomicity when multiple related records must change together.
 
 Follow `DESIGN.md` as the source of truth.
 
+Ship Indonesian and English UI per PRD FR-SET-005. Use `lib/i18n/` for typed messages and the active account language. Indonesian is the default for new users; existing accounts retain their saved language. Keep interface language independent from number/date locale, currency and timezone. Translate validation, help, action feedback and accessibility labels alongside visible text. Preserve stored user names and notes, and verify both languages at 360px.
+
 Dompetin uses Neo-Brutalism.
 
 The visual language must remain:

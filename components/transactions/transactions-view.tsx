@@ -9,7 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState } from "@/components/ui/empty-state";
-import { MoneyText } from "@/components/ui/money-text";
+import { formatMoney, isCurrency } from "@/lib/domain/money";
+import { useI18n } from "@/components/i18n/language-provider";
+import { enumLabel, type Language } from "@/lib/i18n";
 import { FieldGroup } from "@/components/ui/field";
 import { TransactionRow } from "./transaction-row";
 import { TransactionForm } from "./transaction-form";
@@ -49,6 +51,7 @@ export function TransactionsView({
   locale: string;
   timezone: string;
 }) {
+  const { language, t } = useI18n();
   const router = useRouter();
   const { openQuickAdd } = useQuickAdd();
   const [items, setItems] = useState(initialItems);
@@ -57,7 +60,7 @@ export function TransactionsView({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; language: Language } | null>(null);
   const [detail, setDetail] = useState<TransactionDTO | null>(null);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -74,13 +77,13 @@ export function TransactionsView({
       const result = await listTransactionsAction(clean);
       setLoading(false);
       if (!result.ok) {
-        setError(result.error);
+        setError({ text: result.error, language });
         return;
       }
       setItems((prev) => (cursorArg ? [...prev, ...result.data.items] : result.data.items));
       setCursor(result.data.nextCursor);
     },
-    [],
+    [language],
   );
 
   useEffect(() => {
@@ -108,8 +111,8 @@ export function TransactionsView({
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
             type="search"
-            aria-label="Search transactions"
-            placeholder="Search description or merchant…"
+            aria-label={t("Search transactions")}
+            placeholder={t("Search description or merchant…")}
             className="pl-9"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -118,38 +121,38 @@ export function TransactionsView({
         <div className="hidden shrink-0 md:block">
           <Button type="button" onClick={openQuickAdd}>
             <Plus className="size-5" aria-hidden />
-            Add transaction
+            {t("Add transaction")}
           </Button>
         </div>
         <Button
           type="button"
           variant={activeFilterCount > 0 ? "primary" : "secondary"}
           className="shrink-0"
-          aria-label={`Filter data${activeFilterCount > 0 ? `, ${activeFilterCount} active filter${activeFilterCount === 1 ? "" : "s"}` : ""}`}
+          aria-label={activeFilterCount > 0 ? t("Filter data, {count} active filters", { count: activeFilterCount }) : t("Filter data")}
           aria-haspopup="dialog"
           aria-expanded={filtersOpen}
-          title="Filter data"
+          title={t("Filter data")}
           onClick={() => setFiltersOpen(true)}
         >
           <SlidersHorizontal className="size-5" aria-hidden />
-          <span className="hidden sm:inline">Filter data</span>
+          <span className="hidden sm:inline">{t("Filter data")}</span>
           {activeFilterCount > 0 && <span aria-hidden className="flex size-6 items-center justify-center rounded-sm border-2 border-border bg-surface text-xs text-foreground">{activeFilterCount}</span>}
         </Button>
       </div>
 
-      <Modal open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter transactions">
+      <Modal open={filtersOpen} onClose={() => setFiltersOpen(false)} title={t("Filter transactions")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FieldGroup label="Type">
-            <Select aria-label="Filter by type" value={filters.type ?? ""} onChange={(e) => setFilter("type", e.target.value)}>
-              <option value="">All types</option>
-              <option value="INCOME">Income</option>
-              <option value="EXPENSE">Expense</option>
-              <option value="TRANSFER">Transfer</option>
+          <FieldGroup label={t("Type")}>
+            <Select aria-label={t("Filter by type")} value={filters.type ?? ""} onChange={(e) => setFilter("type", e.target.value)}>
+              <option value="">{t("All types")}</option>
+              <option value="INCOME">{t("Income")}</option>
+              <option value="EXPENSE">{t("Expense")}</option>
+              <option value="TRANSFER">{t("Transfer")}</option>
             </Select>
           </FieldGroup>
-          <FieldGroup label="Account">
-            <Select aria-label="Filter by account" value={filters.accountId ?? ""} onChange={(e) => setFilter("accountId", e.target.value)}>
-              <option value="">All accounts</option>
+          <FieldGroup label={t("Account")}>
+            <Select aria-label={t("Filter by account")} value={filters.accountId ?? ""} onChange={(e) => setFilter("accountId", e.target.value)}>
+              <option value="">{t("All accounts")}</option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
@@ -157,9 +160,9 @@ export function TransactionsView({
               ))}
             </Select>
           </FieldGroup>
-          <FieldGroup label="Category">
-            <Select aria-label="Filter by category" value={filters.categoryId ?? ""} onChange={(e) => setFilter("categoryId", e.target.value)}>
-              <option value="">All categories</option>
+          <FieldGroup label={t("Category")}>
+            <Select aria-label={t("Filter by category")} value={filters.categoryId ?? ""} onChange={(e) => setFilter("categoryId", e.target.value)}>
+              <option value="">{t("All categories")}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -167,27 +170,27 @@ export function TransactionsView({
               ))}
             </Select>
           </FieldGroup>
-          <FieldGroup label="Sort by">
-            <Select aria-label="Sort transactions" value={filters.sort ?? "date-desc"} onChange={(event) => setFilter("sort", event.target.value)}><option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option><option value="amount-desc">Amount: high to low (per currency)</option><option value="amount-asc">Amount: low to high (per currency)</option></Select>
+          <FieldGroup label={t("Sort by")}>
+            <Select aria-label={t("Sort transactions")} value={filters.sort ?? "date-desc"} onChange={(event) => setFilter("sort", event.target.value)}><option value="date-desc">{t("Newest first")}</option><option value="date-asc">{t("Oldest first")}</option><option value="amount-desc">{t("Amount: high to low (per currency)")}</option><option value="amount-asc">{t("Amount: low to high (per currency)")}</option></Select>
           </FieldGroup>
-          <FieldGroup label="From date">
-            <Input type="date" aria-label="From date" className="min-w-0" value={filters.from ?? ""} onChange={(e) => setFilter("from", e.target.value)} />
+          <FieldGroup label={t("From date")}>
+            <Input type="date" aria-label={t("From date")} className="min-w-0" value={filters.from ?? ""} onChange={(e) => setFilter("from", e.target.value)} />
           </FieldGroup>
-          <FieldGroup label="To date">
-            <Input type="date" aria-label="To date" className="min-w-0" value={filters.to ?? ""} onChange={(e) => setFilter("to", e.target.value)} />
+          <FieldGroup label={t("To date")}>
+            <Input type="date" aria-label={t("To date")} className="min-w-0" value={filters.to ?? ""} onChange={(e) => setFilter("to", e.target.value)} />
           </FieldGroup>
         </div>
-        {error && <p role="alert" className="mt-4 flex items-start gap-2 text-sm font-medium"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{error}</p>}
+        {error?.language === language && <p role="alert" className="mt-4 flex items-start gap-2 text-sm font-medium"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{error.text}</p>}
         <div className="mt-6 grid grid-cols-2 gap-3">
-          <Button variant="secondary" disabled={activeFilterCount === 0} onClick={() => { setFilters({}); setError(null); }}>Reset filters</Button>
-          <Button onClick={() => setFiltersOpen(false)}>View results</Button>
+          <Button variant="secondary" disabled={activeFilterCount === 0} onClick={() => { setFilters({}); setError(null); }}>{t("Reset filters")}</Button>
+          <Button onClick={() => setFiltersOpen(false)}>{t("View results")}</Button>
         </div>
       </Modal>
 
-      {error && !filtersOpen && (
+      {error?.language === language && !filtersOpen && (
         <p role="alert" className="mt-4 flex items-start gap-2 rounded-sm border-2 border-danger bg-surface p-3 text-sm font-medium">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {error}
+          {error.text}
         </p>
       )}
 
@@ -196,8 +199,8 @@ export function TransactionsView({
           {hasFilters ? (
             <EmptyState
               icon={SearchX}
-              title="No matches"
-              description="No transactions match these filters. Clear them to see everything."
+              title={t("No matches")}
+              description={t("No transactions match these filters. Clear them to see everything.")}
               action={
                 <Button
                   variant="secondary"
@@ -206,16 +209,16 @@ export function TransactionsView({
                     setFilters({});
                   }}
                 >
-                  Clear filters
+                  {t("Clear filters")}
                 </Button>
               }
             />
           ) : (
             <EmptyState
               icon={ArrowLeftRight}
-              title="Record your first transaction"
-              description="Use the button below. An expense takes two fields: amount and save."
-              action={<Button onClick={openQuickAdd}>Add transaction</Button>}
+              title={t("Record your first transaction")}
+              description={t("Use the button below. An expense takes two fields: amount and save.")}
+              action={<Button onClick={openQuickAdd}>{t("Add transaction")}</Button>}
             />
           )}
         </div>
@@ -233,18 +236,18 @@ export function TransactionsView({
                   }}
                   className="flex min-h-14 w-full items-center p-3 hover:bg-muted"
                 >
-                  <TransactionRow transaction={t} locale={locale} />
+                  <TransactionRow transaction={t} locale={locale} language={language} />
                 </button>
               </li>
             ))}
           </ul>
           <div className="mt-4 flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              {items.length} loaded{loading ? " · loading…" : ""}
+              {t("{count} loaded", { count: items.length })}{loading ? ` · ${t("Loading…")}` : ""}
             </p>
             {cursor && (
               <Button variant="secondary" loading={loading} onClick={() => fetchList({ ...filters, q: search || undefined }, cursor)}>
-                Load more
+                {t("Load more")}
               </Button>
             )}
           </div>
@@ -254,39 +257,39 @@ export function TransactionsView({
       <Modal
         open={detail !== null && !editing}
         onClose={() => setDetail(null)}
-        title={editing ? "Edit transaction" : "Transaction"}
+        title={t(editing ? "Edit transaction" : "Transaction")}
       >
         {detail && !editing && (
           <div className="flex flex-col gap-4">
-            <TransactionRow transaction={detail} locale={locale} />
+            <TransactionRow transaction={detail} locale={locale} language={language} />
             <dl className="grid grid-cols-2 gap-2 text-sm">
-              <dt className="font-bold">Type</dt>
-              <dd>{detail.type}</dd>
-              <dt className="font-bold">Account</dt>
+              <dt className="font-bold">{t("Type")}</dt>
+              <dd>{enumLabel(detail.type, t)}</dd>
+              <dt className="font-bold">{t("Account")}</dt>
               <dd>{detail.accountName}</dd>
               {detail.toAccountName && (
                 <>
-                  <dt className="font-bold">To account</dt>
+                  <dt className="font-bold">{t("To account")}</dt>
                   <dd>{detail.toAccountName}</dd>
                 </>
               )}
               {detail.categoryName && (
                 <>
-                  <dt className="font-bold">Category</dt>
+                  <dt className="font-bold">{t("Category")}</dt>
                   <dd>{detail.categoryName}</dd>
                 </>
               )}
-              <dt className="font-bold">Date</dt>
+              <dt className="font-bold">{t("Date")}</dt>
               <dd>{detail.transactionDate}</dd>
               {detail.merchant && (
                 <>
-                  <dt className="font-bold">Merchant</dt>
+                  <dt className="font-bold">{t("Merchant")}</dt>
                   <dd>{detail.merchant}</dd>
                 </>
               )}
               {detail.notes && (
                 <>
-                  <dt className="font-bold">Notes</dt>
+                  <dt className="font-bold">{t("Notes")}</dt>
                   <dd>{detail.notes}</dd>
                 </>
               )}
@@ -294,13 +297,11 @@ export function TransactionsView({
             {confirmDelete ? (
               <div className="rounded-sm border-2 border-danger p-3">
                 <p className="text-sm font-medium">
-                  Delete this transaction of{" "}
-                  <MoneyText minor={detail.amountMinor} currency={detail.currency} locale={locale} />?
-                  Balances update immediately. This cannot be undone.
+                  {t("Delete this transaction of {amount}? Balances update immediately. This cannot be undone.", { amount: isCurrency(detail.currency) ? formatMoney(BigInt(detail.amountMinor), detail.currency, locale) : "N/A" })}
                 </p>
                 <div className="mt-3 flex gap-2">
                   <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
-                    Cancel
+                    {t("Cancel")}
                   </Button>
                   <Button
                     variant="danger"
@@ -310,7 +311,7 @@ export function TransactionsView({
                       const result = await deleteTransactionAction(detail.id);
                       setPending(false);
                       if (!result.ok) {
-                        setError(result.error);
+                        setError({ text: result.error, language });
                         return;
                       }
                       setDetail(null);
@@ -319,17 +320,17 @@ export function TransactionsView({
                       router.refresh();
                     }}
                   >
-                    Delete
+                    {t("Delete")}
                   </Button>
                 </div>
               </div>
             ) : (
               <div className="flex gap-2">
                 <Button variant="secondary" onClick={() => setEditing(true)}>
-                  Edit
+                  {t("Edit")}
                 </Button>
                 <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-                  Delete
+                  {t("Delete")}
                 </Button>
               </div>
             )}
@@ -337,7 +338,7 @@ export function TransactionsView({
         )}
       </Modal>
 
-      <Modal open={detail !== null && editing} onClose={() => setEditing(false)} title="Edit transaction">
+      <Modal open={detail !== null && editing} onClose={() => setEditing(false)} title={t("Edit transaction")}>
         {detail && editing && (
           <TransactionForm
             accounts={accounts}
@@ -347,7 +348,7 @@ export function TransactionsView({
             locale={locale}
             recentExpenses={recentExpenses}
             initial={detail}
-            submitLabel="Save changes"
+            submitLabel={t("Save changes")}
             onSubmit={async (input) => {
               const result = await updateTransactionAction(detail.id, input);
               if (result.ok) {

@@ -4,10 +4,11 @@ import { serializableTransaction } from "../db/transaction";
 import { ServiceError } from "./errors";
 import type { z } from "zod";
 import type { createCategorySchema } from "../validation/schemas";
+import { getTranslator, resolveLanguage, type MessageKey } from "../i18n";
 
 // PRD §15.10 — default categories seeded per user on signup.
 const DEFAULT_CATEGORIES: {
-  name: string;
+  name: MessageKey;
   kind: CategoryKind;
   icon: string;
   color: string;
@@ -33,8 +34,10 @@ const DEFAULT_CATEGORIES: {
 ];
 
 export async function seedDefaultCategories(userId: string): Promise<void> {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { language: true } });
+  const t = getTranslator(resolveLanguage(user.language));
   await prisma.category.createMany({
-    data: DEFAULT_CATEGORIES.map((c) => ({ ...c, userId, isDefault: true })),
+    data: DEFAULT_CATEGORIES.map((c) => ({ ...c, name: t(c.name), userId, isDefault: true })),
   });
 }
 
