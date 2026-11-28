@@ -1,5 +1,9 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Deploy on Debian 12 with Nginx
+
+See [the deployment guide](deploy/debian12/README.md) for `dompetin.kyuzenstudio.com`. It includes production environment values, local PostgreSQL setup, systemd services, an R2 cleanup timer, and an Nginx snippet for the existing HTTPS server block. Run the VPS commands yourself. The app listens on `127.0.0.1:3001` behind Nginx.
+
 ## Profile photos with Cloudflare R2
 
 The `/profile` page manages personal details and profile photos. Click or tap the avatar to choose a photo; a valid selection uploads automatically. A pencil overlay appears on hover or keyboard focus and stays visible on touch devices. Photo uploads require a private [Cloudflare R2 bucket](https://developers.cloudflare.com/r2/get-started/) and an R2 API token with Object Read & Write access limited to that bucket.
