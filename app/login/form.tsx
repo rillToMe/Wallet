@@ -7,10 +7,10 @@ import { CircleAlert } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { useI18n } from "@/components/i18n/language-provider";
-import { LanguageSelect } from "@/components/i18n/language-select";
 import type { MessageKey } from "@/lib/i18n";
 
 export function LoginForm() {
@@ -49,7 +49,6 @@ export function LoginForm() {
         </div>
         <Card>
           <h1 className="font-display text-2xl font-bold">{t("Log in")}</h1>
-          <div className="mt-4"><LanguageSelect /></div>
           <form onSubmit={onSubmit} className="mt-4 flex flex-col gap-4" noValidate>
             {error && (
               <p
@@ -73,9 +72,8 @@ export function LoginForm() {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="password">{t("Password")}</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="current-password"
                 required
                 value={password}
