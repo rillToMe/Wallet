@@ -19,7 +19,7 @@ export async function savePklSettings(userId: string, input: z.infer<typeof pklS
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
   if (!isCurrency(user.pklCurrency)) throw new ServiceError("VALIDATION", "Unsupported currency");
   const currency = user.pklCurrency;
-  await prisma.user.update({ where: { id: userId }, data: { nextIncomeDate: input.nextIncomeDate, expectedIncomeMinor: input.expectedIncome === null ? null : parseMinorUnits(input.expectedIncome, currency), emergencyFundMinor: parseMinorUnits(input.emergencyFund, currency), dailyBaselineMinor: input.dailyBaseline === null ? null : parseMinorUnits(input.dailyBaseline, currency) } });
+  await prisma.user.update({ where: { id: userId }, data: { survivalMode: input.survivalMode, nextIncomeDate: input.nextIncomeDate, expectedIncomeMinor: input.expectedIncome === null ? null : parseMinorUnits(input.expectedIncome, currency), emergencyFundMinor: parseMinorUnits(input.emergencyFund, currency), dailyBaselineMinor: input.dailyBaseline === null ? null : parseMinorUnits(input.dailyBaseline, currency) } });
 }
 
 export async function deleteUserData(userId: string, confirmation: string) {

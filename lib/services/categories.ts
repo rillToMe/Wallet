@@ -6,7 +6,7 @@ import type { z } from "zod";
 import type { createCategorySchema } from "../validation/schemas";
 import { getTranslator, resolveLanguage, type MessageKey } from "../i18n";
 
-// PRD §15.10 — default categories seeded per user on signup.
+// PRD §15.10 - default categories seeded per user on signup.
 const DEFAULT_CATEGORIES: {
   name: MessageKey;
   kind: CategoryKind;

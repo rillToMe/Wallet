@@ -1,5 +1,5 @@
 /**
- * Account balance derivation — PRD §15.2.
+ * Account balance derivation - PRD §15.2.
  * Balances are never stored; they are computed from the ledger.
  * Amounts are unsigned except refunds (negative EXPENSE rows).
  */

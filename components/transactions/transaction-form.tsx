@@ -161,7 +161,7 @@ export function TransactionForm({
             <option value="">{t("Select…")}</option>
             {recentExpenses.map((entry) => (
               <option key={entry.id} value={entry.id}>
-                {entry.transactionDate} — {entry.description || entry.categoryName || t("Expense")}
+                {entry.transactionDate} - {entry.description || entry.categoryName || t("Expense")}
               </option>
             ))}
           </Select>

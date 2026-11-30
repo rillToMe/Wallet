@@ -76,7 +76,7 @@ export function QuickAddProvider({
       <Modal open={mode !== null} onClose={() => setMode(null)} title={t(mode === "income" ? "Add money" : "Add transaction")}>
         {accounts.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            {t("Create an account first — transactions need a wallet.")}
+            {t("Create an account first - transactions need a wallet.")}
           </p>
         ) : (
           mode !== null && (

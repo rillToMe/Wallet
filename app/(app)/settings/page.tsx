@@ -13,6 +13,8 @@ import { SettingsMenu, SettingsSection } from "@/components/settings/settings-me
 import { deleteUserAction, savePklSettingsAction, savePreferencesAction, saveRateAction } from "./actions";
 import { getTranslations } from "@/lib/i18n/server";
 import { LanguageSelect } from "@/components/i18n/language-select";
+import { SURVIVAL_MODES } from "@/lib/validation/schemas";
+import { enumLabel } from "@/lib/i18n";
 
 export const instant = false;
 
@@ -32,7 +34,7 @@ export default async function SettingsPage() {
             <FieldGroup label={t("Reporting currency")}>
               <Select name="baseCurrency" defaultValue={user.baseCurrency}><option>IDR</option><option>USD</option></Select>
             </FieldGroup>
-            <p className="text-sm">{t("Changing reporting currency preserves saved amounts and currencies for budgets, goals and PKL reservations. Add exchange rates and review these settings.")}</p>
+            <p className="text-sm">{t("Changing reporting currency preserves saved amounts and currencies for budgets, goals and survival calculations. Add exchange rates and review these settings.")}</p>
             <FieldGroup label={t("Number and date locale")}>
               <Select name="locale" defaultValue={user.locale}>
                 <option value="id-ID">{t("Indonesia (id-ID)")}</option>
@@ -59,9 +61,15 @@ export default async function SettingsPage() {
             </FieldGroup>
           </ActionForm>
         </SettingsSection>
-        <SettingsSection id="pkl" title={t("PKL settings")} description={t("Income schedule, emergency funds and daily spending.")} icon={<LifeBuoy className="size-5" aria-hidden />}>
+        <SettingsSection id="pkl" title={t("Survival mode settings")} description={t("Choose your money situation, income schedule, emergency funds and daily spending.")} icon={<LifeBuoy className="size-5" aria-hidden />}>
           <p className="mb-4 text-sm">{t("Amounts below are stored in {currency}. Reporting currency changes never re-denominate these reservations. Expected income does not affect your balance.", { currency: user.pklCurrency })}</p>
           <ActionForm action={savePklSettingsAction}>
+            <FieldGroup label={t("Your money situation")}>
+              <Select name="survivalMode" defaultValue={user.survivalMode}>
+                {SURVIVAL_MODES.map((mode) => <option key={mode} value={mode}>{enumLabel(mode, t)}</option>)}
+              </Select>
+              <p className="text-sm text-muted-foreground">{t("This changes labels only. Your daily limit and runway use the same calculation in every mode.")}</p>
+            </FieldGroup>
             <Field label={t("Next income date")} name="nextIncomeDate" type="date" defaultValue={user.nextIncomeDate?.toISOString().slice(0, 10) ?? ""} />
             <MoneyField label={t("Expected income ({currency}, optional)", { currency: user.pklCurrency })} name="expectedIncome" locale={user.locale} placeholder={t("e.g. {value}", { value: formatMoneyInput(user.pklCurrency === "USD" ? "250.00" : "2500000", user.locale) })} defaultValue={pklMoney(user.expectedIncomeMinor)} />
             <MoneyField label={t("Emergency reservation ({currency})", { currency: user.pklCurrency })} name="emergencyFund" locale={user.locale} placeholder={t("e.g. {value}", { value: formatMoneyInput(user.pklCurrency === "USD" ? "50.00" : "500000", user.locale) })} required defaultValue={pklMoney(user.emergencyFundMinor)} />

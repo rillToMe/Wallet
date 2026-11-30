@@ -1,5 +1,5 @@
 /**
- * Multi-currency conversion — PRD §15.9.
+ * Multi-currency conversion - PRD §15.9.
  * Rates are stored decimals scaled by 10^10 (bigint). Missing rate → null;
  * a rate is never invented. Conversion truncates toward zero at minor precision.
  */
@@ -73,7 +73,7 @@ export interface CurrencyAmount {
 
 /**
  * Aggregate amounts into a base currency. Returns null when any required
- * rate is missing — callers must then show per-currency subtotals, never a
+ * rate is missing - callers must then show per-currency subtotals, never a
  * partial or invented total (PRD FR-CUR-002).
  */
 export function aggregateToBase(

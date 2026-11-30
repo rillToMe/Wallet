@@ -1,4 +1,4 @@
-// Dompetin schema — normative source: PRD.md §17.
+// Dompetin schema - normative source: PRD.md §17.
 // Money: BigInt minor units + currency (IDR exponent 0, USD exponent 2).
 // Balances are derived from the ledger; there is intentionally no balance column.
 
@@ -75,6 +75,13 @@ enum Theme {
   DARK
 }
 
+enum SurvivalMode {
+  MONTHLY_ALLOWANCE
+  INTERNSHIP
+  MONTHLY_SALARY
+  IRREGULAR_INCOME
+}
+
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
@@ -90,6 +97,7 @@ model User {
   dateFormat          String    @default("dd/MM/yyyy")
   theme               Theme     @default(LIGHT)
   defaultAccountId    String?
+  survivalMode        SurvivalMode @default(MONTHLY_ALLOWANCE)
   nextIncomeDate      DateTime? @db.Date
   expectedIncomeMinor BigInt?
   emergencyFundMinor  BigInt    @default(0)
@@ -213,7 +221,7 @@ model Budget {
   category Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 
   // Overall-budget uniqueness (categoryId IS NULL) enforced via partial unique
-  // index in migration — Postgres treats NULLs as distinct in plain uniques.
+  // index in migration - Postgres treats NULLs as distinct in plain uniques.
   @@unique([userId, categoryId, periodType, anchorDate])
   @@index([userId, anchorDate])
 }

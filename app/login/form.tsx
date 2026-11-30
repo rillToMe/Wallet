@@ -33,7 +33,7 @@ export function LoginForm() {
         setPending(false);
         return;
       }
-      router.push("/");
+      router.push("/dashboard");
       router.refresh();
     } catch {
       setError("Request failed. Your changes were not confirmed. Please try again.");

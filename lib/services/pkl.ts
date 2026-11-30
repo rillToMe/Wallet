@@ -16,7 +16,7 @@ export async function getPklData(userId: string, existingSnapshot?: FinanceSnaps
   const last30Expenses = expenseTotal(activeEntries, addDays(today, -30), addDays(today, -1), user.baseCurrency, rates);
   const result = calculatePkl({ today, nextIncomeDate: user.nextIncomeDate, totalBalance: snapshot.balance.total, reservedFunds, emergencyFund, upcomingBills: 0n, spentToday, firstTransaction: snapshot.transactions[0]?.transactionDate ?? null, last7Expenses, last30Expenses, userBaseline });
   return {
-    currency: user.baseCurrency, locale: user.locale, today: today.toISOString().slice(0, 10), nextIncomeDate: user.nextIncomeDate?.toISOString().slice(0, 10) ?? null,
+    currency: user.baseCurrency, locale: user.locale, survivalMode: user.survivalMode, today: today.toISOString().slice(0, 10), nextIncomeDate: user.nextIncomeDate?.toISOString().slice(0, 10) ?? null,
     totalBalance: snapshot.balance.total?.toString() ?? null, reservedFunds: reservedFunds?.toString() ?? null, emergencyFund: emergencyFund?.toString() ?? null, upcomingBills: "0", spentToday: spentToday?.toString() ?? null,
     available: result.available?.toString() ?? null, dailyLimit: result.dailyLimit?.toString() ?? null, safeToSpendToday: result.safeToSpendToday?.toString() ?? null,
     daysRemaining: result.daysRemaining, baseline: result.baseline?.toString() ?? null, baselineSource: result.baselineSource, runway: typeof result.runway === "bigint" ? result.runway.toString() : result.runway,

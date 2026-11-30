@@ -5,8 +5,8 @@ if (testUrl) process.env.DATABASE_URL = testUrl;
 const { prisma } = await import("../db/prisma");
 const { createAccount } = await import("./accounts");
 const { createTransaction } = await import("./transactions");
-const { savePreferences, deleteUserData } = await import("./settings");
-const { preferencesSchema } = await import("../validation/schemas");
+const { savePreferences, savePklSettings, deleteUserData } = await import("./settings");
+const { preferencesSchema, pklSettingsSchema } = await import("../validation/schemas");
 
 describe.skipIf(!testUrl)("settings services", () => {
   let userId: string;
@@ -29,5 +29,10 @@ describe.skipIf(!testUrl)("settings services", () => {
     expect(await prisma.user.findUniqueOrThrow({ where: { id: userId } })).toMatchObject({ baseCurrency: "USD", pklCurrency: "IDR", emergencyFundMinor: 10000n });
     const foreign = await createAccount(foreignId, { name: "Foreign", type: "CASH", currency: "IDR", initialBalance: "0", color: "yellow", icon: "wallet" });
     await expect(savePreferences(userId, preferencesSchema.parse({ baseCurrency: "IDR", locale: "id-ID", timezone: "Asia/Jakarta", weekStart: "MONDAY", dateFormat: "dd/MM/yyyy", theme: "LIGHT", defaultAccountId: foreign.id }))).rejects.toMatchObject({ code: "VALIDATION" });
+  });
+
+  it("persists the selected survival mode with its settings", async () => {
+    await savePklSettings(userId, pklSettingsSchema.parse({ survivalMode: "IRREGULAR_INCOME", nextIncomeDate: "", expectedIncome: "", emergencyFund: "10000", dailyBaseline: "" }));
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: userId } })).toMatchObject({ survivalMode: "IRREGULAR_INCOME", emergencyFundMinor: 10000n });
   });
 });

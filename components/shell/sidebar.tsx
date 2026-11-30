@@ -16,7 +16,7 @@ export function Sidebar({ userName, userImage }: { userName: string; userImage: 
     <aside className="sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col border-r-[3px] border-border bg-surface md:flex lg:w-[260px]">
       <div className="p-3 lg:p-4">
         <Link
-          href="/"
+          href="/dashboard"
           className="inline-block rounded-md border-[3px] border-border bg-primary px-2 py-1 shadow-md lg:px-4 lg:py-2"
         >
           <span className="font-display text-lg font-bold lg:text-2xl">

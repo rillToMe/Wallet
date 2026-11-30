@@ -1,5 +1,5 @@
 /**
- * Calendar-date helpers — PRD §15.15.
+ * Calendar-date helpers - PRD §15.15.
  * transactionDate values are calendar days stored as UTC midnight.
  * "Today" is the calendar day in the user's IANA timezone.
  */

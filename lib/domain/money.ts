@@ -1,5 +1,5 @@
 /**
- * Money domain module — normative rules: PRD.md §15.1.
+ * Money domain module - normative rules: PRD.md §15.1.
  * Integer minor units only; no floating-point arithmetic.
  * Number conversion happens exclusively in formatMoney/toMajorNumber (display boundary).
  */
@@ -47,7 +47,7 @@ export function currencyExponent(currency: Currency): number {
  * Parse an unsigned decimal string ("12500", "12.50") into minor units.
  * '.' is the only accepted decimal separator; locale grouping must be
  * normalized by the input layer before calling. Sign is applied by the
- * caller (e.g. refunds) via negate — never parsed here.
+ * caller (e.g. refunds) via negate - never parsed here.
  */
 export function parseMinorUnits(input: string, currency: Currency): bigint {
   const trimmed = input.trim();
@@ -129,7 +129,7 @@ export function divideFloor(minor: bigint, divisor: bigint): bigint {
   return minor / divisor;
 }
 
-/** Display boundary only — never feed the result back into calculations. */
+/** Display boundary only - never feed the result back into calculations. */
 export function toMajorNumber(minor: bigint, currency: Currency): number {
   return Number(minor) / 10 ** currencyExponent(currency);
 }

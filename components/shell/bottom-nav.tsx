@@ -10,7 +10,7 @@ import { useQuickAdd } from "@/components/transactions/quick-add";
 import { useI18n } from "@/components/i18n/language-provider";
 import type { MessageKey } from "@/lib/i18n";
 
-const PRIMARY = ["/", "/transactions", "/pkl"];
+const PRIMARY = ["/dashboard", "/transactions", "/pkl"];
 
 export function BottomNav() {
   const { t } = useI18n();

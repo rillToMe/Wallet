@@ -33,6 +33,7 @@ export function enumLabel(value: string, t: Translator): string {
     INCOME: "Income", EXPENSE: "Expense", TRANSFER: "Transfer",
     ACTIVE: "Active", COMPLETED: "Completed", ARCHIVED: "Archived",
     "7-day": "7-day average", "30-day": "30-day average", user: "User baseline",
+    MONTHLY_ALLOWANCE: "Monthly allowance", INTERNSHIP: "PKL or internship", MONTHLY_SALARY: "Monthly salary", IRREGULAR_INCOME: "Irregular income",
   };
   return labels[value] ? t(labels[value]) : value;
 }

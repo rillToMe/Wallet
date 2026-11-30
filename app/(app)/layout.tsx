@@ -58,7 +58,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Sidebar userName={user.name} userImage={user.image} />
         <div className="flex min-w-0 flex-1 flex-col pb-24 md:pb-0">
           <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b-2 border-border bg-background px-4 py-2 md:hidden">
-            <Link href="/" className="inline-flex min-h-11 items-center font-display text-xl font-bold">Dompetin</Link>
+            <Link href="/dashboard" className="inline-flex min-h-11 items-center font-display text-xl font-bold">Dompetin</Link>
             <Link href="/profile" aria-label={t("Open profile for {name}", { name: user.name })} className="rounded-full focus-visible:outline-offset-4"><UserAvatar name={user.name} image={user.image} /></Link>
           </header>
           {children}

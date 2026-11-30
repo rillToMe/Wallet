@@ -33,5 +33,5 @@ export async function completeOnboardingAction(
   } catch (error) {
     return actionError(error);
   }
-  redirect("/");
+  redirect("/dashboard");
 }

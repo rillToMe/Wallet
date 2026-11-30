@@ -46,7 +46,7 @@ describe("convertMinor (PRD §15.9, AC-14)", () => {
     expect(convertMinor(100n, "USD", "IDR", newer)).toBe(17000n);
   });
 
-  it("returns null when no rate exists — never invents one", () => {
+  it("returns null when no rate exists - never invents one", () => {
     expect(convertMinor(100n, "USD", "IDR", [])).toBeNull();
   });
 

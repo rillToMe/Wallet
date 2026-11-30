@@ -1,5 +1,5 @@
 /**
- * Period aggregates — PRD §15.5.
+ * Period aggregates - PRD §15.5.
  * Transfers are excluded everywhere; refunds (negative expenses) reduce totals.
  * Dates are calendar days (UTC midnight); range is inclusive on both ends.
  */

@@ -93,7 +93,7 @@ export function AccountsManager({
           <EmptyState
             icon={Wallet}
             title={t("Add your first wallet")}
-            description={t("Cash, bank, e-wallet — record where your money is so Dompetin can track it.")}
+            description={t("Cash, bank, e-wallet - record where your money is so Dompetin can track it.")}
           />
         </div>
       ) : (

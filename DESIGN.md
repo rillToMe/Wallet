@@ -1,4 +1,4 @@
-# Dompetin — Design Specification (DESIGN.md)
+# Dompetin - Design Specification (DESIGN.md)
 
 Version: 1.0 · Date: 2026-11-23 · Companion to [PRD.md](PRD.md). Engineering rules: [AGENTS.md](AGENTS.md).
 This document is normative: implement these values, do not invent a new visual identity.
@@ -7,7 +7,7 @@ This document is normative: implement these values, do not invent a new visual i
 
 ## 1. Design Philosophy
 
-Dompetin looks like a **financial poster, not a SaaS dashboard**. Neo-Brutalism: raw structure made visible — thick black borders, solid offset shadows, flat bold color blocks, oversized numbers. Confidence and playfulness serve clarity: the most important number on any screen is unmistakably the biggest thing on it. Decoration never competes with financial data.
+Dompetin looks like a **financial poster, not a SaaS dashboard**. Neo-Brutalism: raw structure made visible - thick black borders, solid offset shadows, flat bold color blocks, oversized numbers. Confidence and playfulness serve clarity: the most important number on any screen is unmistakably the biggest thing on it. Decoration never competes with financial data.
 
 ## 2. Visual Identity
 
@@ -73,8 +73,8 @@ Defined in `app/globals.css` via Tailwind 4 `@theme`; components consume semanti
 
 ## 6. Typography
 
-- **Display:** Space Grotesk (500/700) — headings, page titles, all financial numbers. Load via `next/font/google`, CSS var `--font-display`.
-- **Body/UI:** DM Sans (400/500/700) — everything else. Var `--font-body`.
+- **Display:** Space Grotesk (500/700) - headings, page titles, all financial numbers. Load via `next/font/google`, CSS var `--font-display`.
+- **Body/UI:** DM Sans (400/500/700) - everything else. Var `--font-body`.
 - **Inter is forbidden.** No other families without updating this doc.
 - Financial numbers: Space Grotesk 700, `font-variant-numeric: tabular-nums`, locale-formatted (PRD §15.1). Negative amounts prefixed `−` (minus sign U+2212) with danger color + icon where status-bearing.
 
@@ -82,7 +82,7 @@ Defined in `app/globals.css` via Tailwind 4 `@theme`; components consume semanti
 
 | Role | Font | Size/line-height | Weight | Use |
 |------|------|------------------|--------|-----|
-| `display` | Space Grotesk | 48/1.1 (mobile 36/1.1) | 700 | PKL daily limit, total balance hero |
+| `display` | Space Grotesk | 48/1.1 (mobile 36/1.1) | 700 | Survival Mode daily limit, total balance hero |
 | `money-lg` | Space Grotesk | 32/1.2 (mobile 28/1.2) | 700 | Card headline amounts |
 | `h1` | Space Grotesk | 32/1.2 (mobile 26/1.2) | 700 | Page titles |
 | `h2` | Space Grotesk | 24/1.3 | 700 | Section titles |
@@ -96,9 +96,9 @@ Minimum UI text 12px; interactive text ≥ 14px. Uppercase only for chips/labels
 
 ## 8. Border System
 
-- `--border-default: 2px solid var(--color-border)` — inputs, cards, buttons, chips, tables.
-- `--border-emphasis: 3px solid var(--color-border)` — hero cards, dialogs, FAB, active nav item.
-- `--border-dashed: 2px dashed var(--color-border)` — empty states, drop zones.
+- `--border-default: 2px solid var(--color-border)` - inputs, cards, buttons, chips, tables.
+- `--border-emphasis: 3px solid var(--color-border)` - hero cards, dialogs, FAB, active nav item.
+- `--border-dashed: 2px dashed var(--color-border)` - empty states, drop zones.
 - No 1px borders anywhere; no borderless interactive elements (except inline text links, which are underlined 2px).
 
 ## 9. Shadow System (solid offset only, zero blur)
@@ -124,7 +124,7 @@ Roles: inline gap 8 · form field gap 16 · card padding 20 (mobile 16) · card 
 
 ## 12. Grid
 
-Desktop content: 12-column grid, 24px gutters, max content width **1200px**, centered. Home spans: hero balance 7 cols + PKL card 5 cols; stat trio 4/4/4; category chart 7 + budgets 5; goals 5 + recent transactions 7. Tablet: 8 columns, 16px gutters. Mobile: single column, 16px gutters.
+Desktop content: 12-column grid, 24px gutters, max content width **1200px**, centered. Home spans: hero balance 7 cols + Survival Mode card 5 cols; stat trio 4/4/4; category chart 7 + budgets 5; goals 5 + recent transactions 7. Tablet: 8 columns, 16px gutters. Mobile: single column, 16px gutters.
 
 ## 13. Responsive Breakpoints (Tailwind defaults)
 
@@ -142,7 +142,7 @@ Sidebar collapses to **72px icon rail** (icons 24px, labels via tooltip; active 
 
 ## 16. Mobile Layout (< 768)
 
-No sidebar. Top bar: page title + context action. **Bottom navigation** fixed, 64px + safe-area inset, surface, 3px top border, 5 slots: Home (`layout-dashboard`), Transactions (`arrow-left-right`), center **FAB slot**, PKL (`life-buoy`), More (`menu`). FAB: 56×56 yellow circle-ish (`radius-full`), 3px border, shadow-md, `plus` icon 28px, raised −16px above the bar; opens quick-add bottom sheet. "More" opens a full-screen menu sheet listing remaining nav items + settings. Content bottom padding 96px so nothing hides behind the bar. Forms and detail views are full-screen sheets; cards single column; tables render as transaction card lists (§23).
+No sidebar. Top bar: page title + context action. **Bottom navigation** fixed, 64px + safe-area inset, surface, 3px top border, 5 slots: Home (`layout-dashboard`), Transactions (`arrow-left-right`), center **FAB slot**, Survival (`life-buoy`), More (`menu`). FAB: 56×56 yellow circle-ish (`radius-full`), 3px border, shadow-md, `plus` icon 28px, raised −16px above the bar; opens quick-add bottom sheet. "More" opens a full-screen menu sheet listing remaining nav items + settings. Content bottom padding 96px so nothing hides behind the bar. Forms and detail views are full-screen sheets; cards single column; tables render as transaction card lists (§23).
 
 Every authenticated app page shares a sticky mobile header with the Dompetin wordmark on the left and a 44px circular profile link on the right. Page titles and actions remain in the content below this header. The avatar opens `/profile`; forms and dialogs render above the header.
 
@@ -152,12 +152,12 @@ Full product nav (PRD §11), Lucide icons:
 
 | Item | Icon | Route | Ships in |
 |------|------|-------|----------|
-| Home | `layout-dashboard` | `/` | MVP |
+| Home | `layout-dashboard` | `/dashboard` | MVP |
 | Transactions | `arrow-left-right` | `/transactions` | MVP |
 | Accounts | `wallet` | `/accounts` | MVP |
 | Budgets | `piggy-bank` | `/budgets` | MVP |
 | Goals | `target` | `/goals` | MVP |
-| PKL Mode | `life-buoy` | `/pkl` | MVP |
+| Survival Mode | `life-buoy` | `/pkl` | MVP |
 | Analytics | `chart-column` | `/analytics` | Phase 2 |
 | Bills | `receipt` | `/bills` | Phase 2 |
 | Reports | `file-down` | `/reports` | Phase 2 |
@@ -173,7 +173,7 @@ Personal details and photo controls live on `/profile`, separate from the App pr
 
 ## 18. Home Layout
 
-Order (top→bottom): (1) hero row — **Total Balance** card (yellow, emphasis border, `display` number, per-currency subtotals when N/A) + **PKL card** (surface, safe-to-spend `money-lg`, days-to-income chip, status chip, link). (2) Stat trio — Income (blue block), Expenses (pink block), Net (green/red by sign, icon + label). (3) Category breakdown (top 6 + Other) + Budget progress list. (4) Goals overview + Recent transactions (5 rows). Period selector: segmented preset chips + custom range popover; selection reflected in URL search param. Every card header links to its feature page (`arrow-up-right` icon). Empty states per §29.
+Order (top→bottom): (1) hero row — **Total Balance** card (yellow, emphasis border, `display` number, per-currency subtotals when N/A) + **Survival Mode card** (surface, safe-to-spend `money-lg`, days-to-income chip, selected context, status chip, link). (2) Stat trio — Income (blue block), Expenses (pink block), Net (green/red by sign, icon + label). (3) Category breakdown (top 6 + Other) + Budget progress list. (4) Goals overview + Recent transactions (5 rows). Period selector: segmented preset chips + custom range popover; selection reflected in URL search param. Every card header links to its feature page (`arrow-up-right` icon). Empty states per §29.
 
 ## 19. Transaction Design
 
@@ -214,7 +214,7 @@ Desktop: full-width inside card, radius-none header row (muted fill, 2px bottom 
 
 ## 24. Dialogs
 
-Centered (desktop): max-width 480px (forms) / 400px (confirms), surface, **3px border**, radius-md, shadow-xl, padding 24. Overlay: `#111111` at 60% opacity (flat, no blur). Title h2 + close icon button top-right. Focus trapped, `Esc` closes, focus restored on close, `aria-modal`. Mobile: **bottom sheet** — full width, radius-md top corners only, 3px border (no bottom), drag handle bar, max-height 90dvh, scrollable body, sticky footer actions. Confirm dialogs: danger icon block, explicit consequence text, Cancel (secondary) + Confirm (danger/primary).
+Centered (desktop): max-width 480px (forms) / 400px (confirms), surface, **3px border**, radius-md, shadow-xl, padding 24. Overlay: `#111111` at 60% opacity (flat, no blur). Title h2 + close icon button top-right. Focus trapped, `Esc` closes, focus restored on close, `aria-modal`. Mobile: **bottom sheet** - full width, radius-md top corners only, 3px border (no bottom), drag handle bar, max-height 90dvh, scrollable body, sticky footer actions. Confirm dialogs: danger icon block, explicit consequence text, Cancel (secondary) + Confirm (danger/primary).
 
 ## 25. Popovers & Menus
 
@@ -226,7 +226,7 @@ Flat fills from semantic tokens; bars have 2px ink stroke; line charts 3px ink-t
 
 ## 27. Budget Progress
 
-Progress bar: 24px tall track, surface, 2px ink border, radius-none; fill flat color by status: on-track `success`, warning `warning`, high `warning` + diagonal stripe pattern (CSS repeating-linear-gradient in ink 15% — pattern, not color gradient), over `danger` fill capped at 100% with overflow badge "+Rp X over". Above bar: category icon + name left, `spent / amount` right (tabular). Below: utilization % + status chip. Thresholds markers at 75/90% as 2px ink ticks. All values from domain module (PRD §15.6) — no local math.
+Progress bar: 24px tall track, surface, 2px ink border, radius-none; fill flat color by status: on-track `success`, warning `warning`, high `warning` + diagonal stripe pattern (CSS repeating-linear-gradient in ink 15% - pattern, not color gradient), over `danger` fill capped at 100% with overflow badge "+Rp X over". Above bar: category icon + name left, `spent / amount` right (tabular). Below: utilization % + status chip. Thresholds markers at 75/90% as 2px ink ticks. All values from domain module (PRD §15.6) - no local math.
 
 ## 28. Financial Status Indicators
 
@@ -251,11 +251,11 @@ Same mapping everywhere (dashboard, budgets, PKL, bills). Never color-only.
 
 ## 29. Empty States
 
-Container: dashed 2px border, radius-sm, muted fill, centered, padding 32. Anatomy: 48px Lucide icon in yellow block (2px border) → h3 title → one-line explanation → primary CTA. Examples: dashboard no accounts "Add your first wallet" (`wallet`); no transactions "Record your first expense" (`plus`); no budget "Set a monthly budget" (`piggy-bank`); PKL no income date "When does your next money arrive?" (`calendar-clock`); analytics "Not enough data yet" (`chart-column`); search no results "No matches — clear filters" (`search-x`, secondary CTA). True zero (no expenses this month) shows Rp0 values, not an empty state (PRD §25).
+Container: dashed 2px border, radius-sm, muted fill, centered, padding 32. Anatomy: 48px Lucide icon in yellow block (2px border) → h3 title → one-line explanation → primary CTA. Examples: dashboard no accounts "Add your first wallet" (`wallet`); no transactions "Record your first expense" (`plus`); no budget "Set a monthly budget" (`piggy-bank`); PKL no income date "When does your next money arrive?" (`calendar-clock`); analytics "Not enough data yet" (`chart-column`); search no results "No matches - clear filters" (`search-x`, secondary CTA). True zero (no expenses this month) shows Rp0 values, not an empty state (PRD §25).
 
 ## 30. Loading States
 
-Skeletons: muted fill blocks, radius-sm, **opacity pulse** (1 → 0.6 → 1, 1.2s) — no gradient shimmer. Match final geometry: hero number block 48px tall, rows 56px, chart block 240px. Route-level `loading.tsx` per page. Buttons: inline spinner (§21). Never block the whole page for a partial update.
+Skeletons: muted fill blocks, radius-sm, **opacity pulse** (1 → 0.6 → 1, 1.2s) - no gradient shimmer. Match final geometry: hero number block 48px tall, rows 56px, chart block 240px. Route-level `loading.tsx` per page. Buttons: inline spinner (§21). Never block the whole page for a partial update.
 
 ## 31. Error States
 
@@ -267,7 +267,7 @@ Normative requirements: PRD §23. Implementation specifics: focus outline 3px ac
 
 ## 33. Motion Guidelines
 
-Transform/opacity only, 150ms `ease-out` (hover/press), 200ms for sheet/dialog enter (translate-y 16px → 0 + opacity), 120ms exit. No decorative loops, no parallax, no animated counters on money (numbers change instantly — accuracy over theater). Skeleton pulse is the only looping animation. All motion disabled under reduced motion.
+Transform/opacity only, 150ms `ease-out` (hover/press), 200ms for sheet/dialog enter (translate-y 16px → 0 + opacity), 120ms exit. No decorative loops, no parallax, no animated counters on money (numbers change instantly - accuracy over theater). Skeleton pulse is the only looping animation. All motion disabled under reduced motion.
 
 ## 34. Icon Guidelines
 
@@ -275,7 +275,7 @@ Lucide React only; no emoji as icons, no custom SVG when a Lucide icon exists. S
 
 ## 35. Component Design Specifications (inventory)
 
-Build as reusable primitives in `components/ui/`: `Button`, `IconButton`, `Card` (+`HeroCard`, `StatCard`), `MoneyText` (formats via domain formatter, tabular, never truncates — wraps or steps down one type scale level at 360px), `Input`, `MoneyInput`, `Select`, `SegmentedControl`, `DatePicker`, `Chip`, `StatusChip` (§28 mapping), `ProgressBar` (§27), `Dialog`, `Sheet`, `Popover`, `Menu`, `Toast`, `Skeleton`, `EmptyState`, `DataTable`, `TransactionRow`, `NavSidebar`, `NavRail`, `BottomNav`, `Fab`, `PeriodSelector`, `ChartCard` (§26 wrapper). Feature components compose these; no feature re-implements a primitive. shadcn/ui may seed Dialog/Popover/Select/Toast behavior (accessibility plumbing) but **must be restyled to this spec** — default shadcn appearance (soft shadows, rounded-lg, neutral grays) must not survive.
+Build as reusable primitives in `components/ui/`: `Button`, `IconButton`, `Card` (+`HeroCard`, `StatCard`), `MoneyText` (formats via domain formatter, tabular, never truncates - wraps or steps down one type scale level at 360px), `Input`, `MoneyInput`, `Select`, `SegmentedControl`, `DatePicker`, `Chip`, `StatusChip` (§28 mapping), `ProgressBar` (§27), `Dialog`, `Sheet`, `Popover`, `Menu`, `Toast`, `Skeleton`, `EmptyState`, `DataTable`, `TransactionRow`, `NavSidebar`, `NavRail`, `BottomNav`, `Fab`, `PeriodSelector`, `ChartCard` (§26 wrapper). Feature components compose these; no feature re-implements a primitive. shadcn/ui may seed Dialog/Popover/Select/Toast behavior (accessibility plumbing) but **must be restyled to this spec** - default shadcn appearance (soft shadows, rounded-lg, neutral grays) must not survive.
 
 ## 36. Implementation Guidelines
 
@@ -284,3 +284,9 @@ Build as reusable primitives in `components/ui/`: `Button`, `IconButton`, `Card`
 - Server components render layout/data; client components: forms, dialogs, charts, nav interactions, period selector. Chart lib lazy-loaded (`next/dynamic`).
 - Dark theme = token swap on `data-theme`; components must not branch on theme.
 - Verify against this doc before reporting UI work done: borders 2/3px, shadows solid, radius from scale, spacing 4px multiples, fonts correct, statuses icon+label, 360px no-overflow, keyboard path works.
+
+## 37. Public Landing Page
+
+The public `/` route extends the existing neo-brutalist identity. Use a compact wordmark/navigation, a two-column hero led by “Hari ini, aman belanja berapa?”, and a yellow Survival Mode preview. The hero uses the existing display scale (36px mobile, 48px desktop); the registration action precedes the preview on mobile. Visitors browse in everyday mobile and desktop conditions, so the landing uses the default light paper background and high-contrast ink text.
+
+Sequence: hero, short benefit strip, yellow calculation explanation, accounts/budgets/goals demonstrations, three setup steps, native FAQ disclosures, closing yellow action and footer. Use blue for budgets and pink for goals while retaining the shared financial status semantics. Every financial demonstration carries a sample label and uses the existing domain functions. The sample scenario is separate from authenticated data. Reuse button styling for navigation links; preserve reduced-motion support and 44px tap targets. Signed-in actions lead to `/dashboard`. Support Indonesian and English without adding a landing language selector.

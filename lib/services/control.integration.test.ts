@@ -57,6 +57,8 @@ describe.skipIf(!testUrl)("control services", () => {
     await addGoalEntry(userId, goal.id, goalEntrySchema.parse({ type: "CONTRIBUTION", amount: "200000", entryDate: today.toISOString().slice(0, 10) }));
     await createTransaction(userId, { type: "EXPENSE", amount: "20000", accountId, transactionDate: today, isRefund: false });
     expect(await getPklData(userId)).toMatchObject({ available: "680000", dailyLimit: "61818", safeToSpendToday: "41818", runway: "13" });
+    await prisma.user.update({ where: { id: userId }, data: { survivalMode: "IRREGULAR_INCOME" } });
+    expect(await getPklData(userId)).toMatchObject({ survivalMode: "IRREGULAR_INCOME", available: "680000", dailyLimit: "61818", safeToSpendToday: "41818", runway: "13" });
     await setGoalStatus(userId, goal.id, "ARCHIVED");
     expect((await getPklData(userId)).available).toBe("880000");
   });

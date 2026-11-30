@@ -1,6 +1,6 @@
 import type { Account, Category, Transaction } from "@prisma/client";
 
-// BigInt is not safe across the server/client boundary — map to string DTOs.
+// BigInt is not safe across the server/client boundary - map to string DTOs.
 
 export interface AccountDTO {
   id: string;

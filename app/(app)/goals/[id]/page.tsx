@@ -37,7 +37,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
     </section>}
     <details className="mt-6"><summary className="flex min-h-11 cursor-pointer items-center font-bold">{t("Edit goal")}</summary><ActionForm action={saveGoalAction.bind(null, id)}><GoalFields currency={goal.currency} locale={user.locale} language={language} goal={goal} /></ActionForm></details>
     <div className="mt-6 flex flex-wrap gap-3">
-      {goal.status === "ACTIVE" && goal.canComplete && <ConfirmAction action={setGoalStatusAction.bind(null, id, "COMPLETED")} label={t("Complete goal")} description={t("The target has been reached. Complete this goal and release its reservation from PKL calculations?")} />}
+      {goal.status === "ACTIVE" && goal.canComplete && <ConfirmAction action={setGoalStatusAction.bind(null, id, "COMPLETED")} label={t("Complete goal")} description={t("The target has been reached. Complete this goal and release its reservation from survival calculations?")} />}
       {goal.status !== "ARCHIVED" && <ConfirmAction action={setGoalStatusAction.bind(null, id, "ARCHIVED")} label={t("Archive goal")} description={t("Archive this goal and release its reservation? Your allocation history will be preserved.")} />}
       {goal.status !== "ACTIVE" && <ActionForm action={setGoalStatusAction.bind(null, id, "ACTIVE")} label={t("Reactivate goal")} />}
     </div>

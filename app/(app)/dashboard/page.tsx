@@ -101,7 +101,7 @@ export default async function DashboardPage({
                 <h2 className="font-display text-xl font-bold">{t("Spending by category")}</h2>
                 <span className="text-xs text-muted-foreground">{periodLabel}</span>
               </div>
-              {!data.categoriesAvailable ? <p className="mt-4 text-sm">{t("N/A — add missing exchange rates in Settings.")}</p> : data.categories.length === 0 ? (
+              {!data.categoriesAvailable ? <p className="mt-4 text-sm">{t("N/A - add missing exchange rates in Settings.")}</p> : data.categories.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">
                   {t("No expenses in this period yet.")}
                 </p>
@@ -147,7 +147,7 @@ export default async function DashboardPage({
                   <EmptyState
                     icon={ArrowLeftRight}
                     title={t("Nothing recorded yet")}
-                    description={t("Record your first expense — it takes seconds.")}
+                    description={t("Record your first expense - it takes seconds.")}
                     action={<AddTransactionButton />}
                   />
                 </div>

@@ -3,6 +3,8 @@ import { MAX_PROFILE_PHOTO_BYTES, PROFILE_PHOTO_TYPES } from "../profile-photo";
 
 export const currencySchema = z.enum(["IDR", "USD"]);
 export const languageSchema = z.enum(["id", "en"]);
+export const SURVIVAL_MODES = ["MONTHLY_ALLOWANCE", "INTERNSHIP", "MONTHLY_SALARY", "IRREGULAR_INCOME"] as const;
+export const survivalModeSchema = z.enum(SURVIVAL_MODES);
 
 // Plain decimal string; '.' decimal separator only. Precision and range are
 // enforced by parseMinorUnits per currency (PRD §15.1, §18).
@@ -141,6 +143,7 @@ export const preferencesSchema = z.object({
 });
 
 export const pklSettingsSchema = z.object({
+  survivalMode: survivalModeSchema,
   nextIncomeDate: z.preprocess((value) => value === "" ? null : value, calendarDateSchema.nullable()),
   expectedIncome: z.preprocess((value) => value === "" ? null : value, moneyInputSchema.nullable()),
   emergencyFund: moneyInputSchema,

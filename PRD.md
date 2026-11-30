@@ -1,4 +1,4 @@
-# Dompetin — Product Requirements Document (PRD)
+# Dompetin - Product Requirements Document (PRD)
 
 Version: 1.0 · Date: 2026-11-23 · Status: Approved for implementation
 Companion documents: [DESIGN.md](DESIGN.md) (visual/UX), [AGENTS.md](AGENTS.md) (engineering rules), [PROMPT.md](PROMPT.md) (agent workflow).
@@ -7,9 +7,9 @@ Companion documents: [DESIGN.md](DESIGN.md) (visual/UX), [AGENTS.md](AGENTS.md) 
 
 ## 1. Product Overview
 
-Dompetin is a personal finance management web application for individuals with limited or fixed monthly income — students, interns (PKL), and young adults living away from home. It records income, expenses, and transfers across multiple accounts (cash, bank, e-wallet), enforces budgets, tracks savings goals, and answers the question that generic expense trackers ignore: **"How much can I safely spend today, and will my money last until my next income?"**
+Dompetin is a personal finance management web application for individuals with limited, fixed, or irregular income — students, interns (PKL), first-job earners, and young adults living away from home. It records income, expenses, and transfers across multiple accounts (cash, bank, e-wallet), enforces budgets, tracks savings goals, and answers the question that generic expense trackers ignore: **"How much can I safely spend today, and will my money last until my next income?"**
 
-The signature feature, **PKL Survival Mode**, computes a daily spending limit, safe-to-spend amount, and money runway from real account data, reserved funds, and upcoming obligations.
+The signature feature, **Survival Mode**, computes a daily spending limit, safe-to-spend amount, and money runway from real account data, reserved funds, and upcoming obligations. Users choose the context that fits them: monthly allowance, PKL/internship, monthly salary, or irregular income.
 
 ## 2. Product Vision
 
@@ -18,7 +18,7 @@ A personal financial control center that a student can open on a cheap phone, re
 ## 3. Product Goals
 
 - G1: Record a typical expense in ≤ 3 interactions (open quick-add → amount + category → save).
-- G2: Account balances always equal initial balance plus the transaction ledger — never drift.
+- G2: Account balances always equal initial balance plus the transaction ledger - never drift.
 - G3: A user can state their safe-to-spend amount for today within 5 seconds of opening the app.
 - G4: Every displayed number is derived from real database records via documented formulas.
 - G5: Data ownership through authenticated access and explicit account deletion on the self-hosted deployment.
@@ -43,11 +43,11 @@ Primary context: Indonesia (IDR, `id-ID`), secondary: English/USD (`en-US`). Mob
 
 ## 6. User Personas
 
-**Rani — PKL student.** 19, interns in another city. Receives Rp1.500.000 from parents on the 1st plus Rp800.000 internship stipend on the 25th. Pays kos (rent) monthly, eats out daily. Fear: running out of money on day 22. Needs: daily limit, runway, bill awareness. Device: mid-range Android.
+**Rani - PKL student.** 19, interns in another city. Receives Rp1.500.000 from parents on the 1st plus Rp800.000 internship stipend on the 25th. Pays kos (rent) monthly, eats out daily. Fear: running out of money on day 22. Needs: daily limit, runway, bill awareness. Device: mid-range Android.
 
-**Bagas — first-job graduate.** 23, salary Rp4.500.000 on the 28th. Split money across bank + two e-wallets. Wants a laptop by March. Needs: category budgets, savings goal progress, monthly analytics. Devices: phone + laptop.
+**Bagas - first-job graduate.** 23, salary Rp4.500.000 on the 28th. Split money across bank + two e-wallets. Wants a laptop by March. Needs: category budgets, savings goal progress, monthly analytics. Devices: phone + laptop.
 
-**Sari — freelance irregular income.** 25, income varies monthly. Needs: cash-flow visibility, average-spending baselines, emergency fund separation. Device: phone.
+**Sari - freelance irregular income.** 25, income varies monthly. Needs: cash-flow visibility, average-spending baselines, emergency fund separation. Device: phone.
 
 ## 7. User Problems
 
@@ -56,7 +56,7 @@ Primary context: Indonesia (IDR, `id-ID`), secondary: English/USD (`en-US`). Mob
 | P-1 | "I don't know where my money is" (cash + bank + e-wallets) | Accounts, total balance |
 | P-2 | "I forget to record expenses" | Quick-add, defaults, `N` shortcut |
 | P-3 | "I overspend mid-month without noticing" | Budgets, thresholds, dashboard |
-| P-4 | "I don't know what I can spend today" | PKL daily limit, safe-to-spend |
+| P-4 | "I don't know what I can spend today" | Survival Mode daily limit, safe-to-spend |
 | P-5 | "Will I survive until my next allowance?" | Money runway, depletion date |
 | P-6 | "My savings keep getting raided" | Goals as reserved funds, excluded from available |
 | P-7 | "I forget rent/internet is due" | Bills, recurring reminders |
@@ -80,34 +80,41 @@ Primary context: Indonesia (IDR, `id-ID`), secondary: English/USD (`en-US`). Mob
 
 ## 9. User Journeys
 
-**J1 — First run.** Sign up → onboarding asks base currency (default IDR), timezone (default `Asia/Jakarta`), first account with initial balance, next income date + amount (optional) → default categories seeded → dashboard shows real balance and empty-state guidance → user records first expense via quick-add.
+**J1 - First run.** Sign up → onboarding asks base currency (default IDR), timezone (default `Asia/Jakarta`), first account with initial balance, next income date + amount (optional) → default categories seeded → dashboard shows real balance and empty-state guidance → user records first expense via quick-add.
 
-**J2 — Daily expense.** Open app (mobile) → tap `+` → amount keypad, category chips (last-used preselected), account defaults to default account, date defaults to today → Save → dashboard and budgets update immediately.
+**J2 - Daily expense.** Open app (mobile) → tap `+` → amount keypad, category chips (last-used preselected), account defaults to default account, date defaults to today → Save → dashboard and budgets update immediately.
 
-**J3 — Mid-month check.** Open dashboard → see budget progress at 82% (warning) → open PKL Mode → daily limit Rp35.000, runway 11 days vs 12 days to allowance (at-risk) → user reduces discretionary spending.
+**J3 - Mid-month check.** Open dashboard → see budget progress at 82% (warning) → open Survival Mode → daily limit Rp35.000, runway 11 days vs 12 days to allowance (at-risk) → user reduces discretionary spending.
 
-**J4 — Payday.** Allowance arrives → record income (or confirm recurring occurrence) → PKL recalculates with new balance and next income date → savings contribution recorded against "Emergency fund" goal.
+**J4 - Payday.** Allowance arrives → record income (or confirm recurring occurrence) → PKL recalculates with new balance and next income date → savings contribution recorded against "Emergency fund" goal.
 
-**J5 — Wallet shuffle.** Move Rp200.000 from bank to e-wallet → single transfer form (from, to, amount) → both balances update, net worth unchanged, income/expense totals unchanged.
+**J5 - Wallet shuffle.** Move Rp200.000 from bank to e-wallet → single transfer form (from, to, amount) → both balances update, net worth unchanged, income/expense totals unchanged.
 
-**J6 — Retired.** Application-level JSON backup and restore were removed for the self-hosted deployment.
+**J6 - Retired.** Application-level JSON backup and restore were removed for the self-hosted deployment.
 
 ## 10. Functional Requirements
 
 IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = MVP, **P1** = Phase 2, **P2** = Phase 3, **P3** = future/optional (§31).
 
-### Authentication — FR-AUTH
+### Public Landing - FR-LAND
+
+| ID | Pri | Requirement |
+|----|-----|-------------|
+| FR-LAND-001 | P0 | `/` is a public landing page for anonymous and signed-in visitors. Lead with safe daily spending and Survival Mode, then explain accounts, budgets, savings goals, setup and FAQ. Label demonstration data explicitly and calculate financial examples through the shared domain functions. |
+| FR-LAND-002 | P0 | Anonymous visitors can register or log in. Signed-in visitors can open `/dashboard`. Keep the authenticated dashboard at `/dashboard`, including Home navigation, period controls and post-login/onboarding redirects. Landing copy supports Indonesian and English through the existing language system. |
+
+### Authentication - FR-AUTH
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
 | FR-AUTH-001 | P0 | Email + password registration and login. Both forms mask passwords by default and provide an accessible eye button to show or hide the entered password without submitting. Passwords hashed with argon2id (or bcrypt cost ≥ 12 if argon2 unavailable). Min password length 8. Registration shows an unchecked requirement indicator for non-empty passwords below 8 characters and a checked indicator from 8 characters onward; empty input hides the indicator. |
 | FR-AUTH-002 | P0 | Session-based auth via Auth.js with database sessions (Prisma adapter). Secure, httpOnly, sameSite=lax cookies. Session lifetime 30 days, rolling. |
-| FR-AUTH-003 | P0 | All app routes except auth pages require a session; unauthenticated requests redirect to `/login`. |
+| FR-AUTH-003 | P0 | The landing page `/`, `/login` and `/register` are public. All authenticated app routes, including `/dashboard`, require a session; unauthenticated requests redirect to `/login`. |
 | FR-AUTH-004 | P0 | Logout invalidates the server-side session. |
 | FR-AUTH-005 | P1 | Password change (requires current password). Password reset via email is P2 (requires email infrastructure). |
 | FR-AUTH-006 | P0 | On first login, seed default categories (§15.10) and run onboarding (J1). |
 
-### Home — FR-DASH
+### Home - FR-DASH
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
@@ -117,11 +124,11 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 | FR-DASH-004 | P0 | 5 most recent transactions with link to full history. |
 | FR-DASH-005 | P0 | Budget progress summary: overall monthly budget + up to 3 highest-utilization category budgets. |
 | FR-DASH-006 | P0 | Savings goals overview: up to 3 active goals by priority with progress. |
-| FR-DASH-007 | P0 | PKL summary card: safe-to-spend today, daily limit, days to next income; links to PKL page. Shows setup prompt when next-income date is unset. |
+| FR-DASH-007 | P0 | Survival Mode summary card: safe-to-spend today, daily limit, days to next income, selected context; links to `/pkl`. Shows setup prompt when next-income date is unset. |
 | FR-DASH-008 | P1 | Upcoming bills (next 14 days) and financial insights (rule-based, §15.13). |
 | FR-DASH-009 | P0 | All figures derived from database via domain modules; no hardcoded financial values. Empty states per §25. |
 
-### Transactions — FR-TRANS
+### Transactions - FR-TRANS
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
@@ -135,18 +142,18 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 | FR-TRANS-008 | P1 | TanStack Table on desktop transactions page: column sorting, multi-filter, column visibility. |
 | FR-TRANS-009 | P0 | Transfers per §15.3: source ≠ destination, both owned by user; MVP restricts to same-currency pairs. |
 
-### Accounts — FR-ACC
+### Accounts - FR-ACC
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
 | FR-ACC-001 | P0 | Create account: name, type (cash/bank/e-wallet/savings/other), currency (IDR/USD), initial balance, optional color/icon. |
 | FR-ACC-002 | P0 | Edit name/type/color/icon. Currency is immutable after creation. Initial balance editable only via an explicit "adjust initial balance" action. |
-| FR-ACC-003 | P0 | Archive/unarchive account. Archived accounts: excluded from dashboard totals, PKL calculations, and default selectors; history preserved and viewable; cannot receive new transactions until unarchived. Archiving the default account requires choosing a replacement. |
+| FR-ACC-003 | P0 | Archive/unarchive account. Archived accounts: excluded from dashboard totals, Survival Mode calculations, and default selectors; history preserved and viewable; cannot receive new transactions until unarchived. Archiving the default account requires choosing a replacement. |
 | FR-ACC-004 | P0 | Balance = derived per §15.2. Account page shows balance, period in/out, and transaction history. |
 | FR-ACC-005 | P0 | Exactly one default account per user; used by quick-add. |
 | FR-ACC-006 | P0 | Hard delete only when the account has zero transactions; otherwise archive is offered. |
 
-### Categories — FR-CAT
+### Categories - FR-CAT
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
@@ -156,7 +163,7 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 | FR-CAT-004 | P0 | Delete only when unreferenced by any transaction, budget, recurring rule, or bill. When referenced, UI offers archive or explicit reassignment to another category of the same kind (reassignment updates transactions in one DB transaction). Never orphan or delete historical data implicitly. |
 | FR-CAT-005 | P1 | Category analytics: period total, share of spending, trend vs previous period. |
 
-### Budgets — FR-BUD
+### Budgets - FR-BUD
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
@@ -169,7 +176,7 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 | FR-BUD-007 | P0 | Uncategorized expenses count toward the overall budget only, never toward category budgets. |
 | FR-BUD-008 | P3 | Rollover of unspent budget. MVP: no rollover, stated explicitly in UI copy. |
 
-### Savings Goals — FR-SAVE
+### Savings Goals - FR-SAVE
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
@@ -180,18 +187,19 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 | FR-SAVE-005 | P0 | Sum of active goals' current amounts = reserved funds in PKL (§15.8). Completed/archived goals no longer reserve funds. |
 | FR-SAVE-006 | P0 | Total reserved may exceed total balance; UI shows a warning, never silently clamps. |
 
-### PKL Survival Mode — FR-PKL
+### Survival Mode - FR-PKL
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
-| FR-PKL-001 | P0 | Settings: next income date (required for daily limit), expected income amount (optional, informational), emergency fund amount (logical reservation, base currency), optional user-defined daily spending baseline. |
+| FR-PKL-001 | P0 | Settings: select monthly allowance (default), PKL/internship, monthly salary, or irregular income; set next income date (required for daily limit), expected income amount (optional, informational), emergency fund amount (logical reservation, base currency), and optional user-defined daily spending baseline. |
 | FR-PKL-002 | P0 | Show: total balance, reserved funds, emergency fund, upcoming bills before next income, available money, daily limit, safe-to-spend today, days remaining, average daily spend, runway days, projected depletion date, status indicator. Each figure expandable to its formula inputs (§15.8). |
-| FR-PKL-003 | P0 | Daily limit and safe-to-spend per §15.8. When next income date is missing, show runway only and a setup prompt — never a fabricated limit. |
+| FR-PKL-003 | P0 | Daily limit and safe-to-spend per §15.8. When next income date is missing, show runway only and a setup prompt - never a fabricated limit. |
 | FR-PKL-004 | P0 | Runway baseline fallback chain per §15.8; when no baseline exists, runway shows "Not enough data yet". |
 | FR-PKL-005 | P0 | Status: `on-track` / `over-today` / `at-risk` / `critical` per §15.8, always with icon + label, never color alone. |
 | FR-PKL-006 | P1 | Weekly spending limit = daily limit × 7 shown as secondary guidance; living-expense summary (housing + bills + food totals for the month). |
+| FR-PKL-007 | P0 | Persist selected Survival Mode context on the user profile and show it in mode settings and summaries. Context changes labels only; every context uses the same financial formulas. |
 
-### Recurring Transactions — FR-REC
+### Recurring Transactions - FR-REC
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
@@ -202,7 +210,7 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 | FR-REC-005 | P2 | Auto-post mode (opt-in per rule) using the same uniqueness guarantee; generated transactions are flagged and reviewable. |
 | FR-REC-006 | P1 | Reminders: due occurrences surfaced in-app (dashboard/badge). Push/email notifications: P3. |
 
-### Analytics — FR-ANL
+### Analytics - FR-ANL
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
@@ -210,14 +218,14 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 | FR-ANL-002 | P2 | Budget utilization history; account balance trend (reconstructed from ledger). |
 | FR-ANL-003 | P1 | Period selector (month presets + custom range); empty states per §25. |
 
-### Calendar — FR-CAL
+### Calendar - FR-CAL
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
 | FR-CAL-001 | P2 | Month grid with per-day markers: expense total, income total, bill due, recurring due. Markers use icon/shape + text, not color alone. |
 | FR-CAL-002 | P2 | Select a day → day panel lists transactions, bills, and scheduled occurrences; quick-add pre-fills the selected date. |
 
-### Bills — FR-BILL
+### Bills - FR-BILL
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
@@ -226,36 +234,36 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 | FR-BILL-003 | P1 | Mark as paid: either link an existing transaction or create the expense transaction atomically; exactly one payment record per bill occurrence (`unique(billId, dueDate)`); marking paid twice is a no-op. Unmarking deletes the payment record and, if the transaction was created by the payment, offers to delete it explicitly. |
 | FR-BILL-004 | P1 | Payment history per bill. Unpaid bills due on/before next income date feed PKL upcoming-bills deduction (§15.8). |
 
-### Debts — FR-DEBT
+### Debts - FR-DEBT
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
 | FR-DEBT-001 | P2 | Track debts owed by user and owed to user: person/entity, principal, currency, optional due date, notes. Remaining = principal − Σ payments (derived). |
-| FR-DEBT-002 | P2 | Record partial/full payments with date + note. Optionally link/create an actual transaction (expense when repaying own debt; income when collecting) — atomic and idempotent like bills. Debt records themselves never affect account balances. |
+| FR-DEBT-002 | P2 | Record partial/full payments with date + note. Optionally link/create an actual transaction (expense when repaying own debt; income when collecting) - atomic and idempotent like bills. Debt records themselves never affect account balances. |
 | FR-DEBT-003 | P2 | Status: open / settled / archived; settled auto-suggested at remaining = 0. |
 
-### Reports & Data — FR-RPT
+### Reports & Data - FR-RPT
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
 | FR-RPT-001 | P1 | Reports page: filterable transaction report (date range/month/year, account, category, type) with totals. |
 | FR-RPT-002 | P1 | CSV export of the filtered report (UTF-8, header row, amounts in major units with currency column, ISO dates). |
 | FR-RPT-003 | P2 | XLSX export; PDF summary report. |
-| FR-RPT-004 | — | Retired: application-level JSON backup is outside the self-hosted product scope. |
-| FR-RPT-005 | — | Retired: application-level JSON restore is outside the self-hosted product scope. |
+| FR-RPT-004 | - | Retired: application-level JSON backup is outside the self-hosted product scope. |
+| FR-RPT-005 | - | Retired: application-level JSON restore is outside the self-hosted product scope. |
 
-### Settings — FR-SET
+### Settings - FR-SET
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
 | FR-SET-001 | P0 | Personal profile at `/profile`: name, email and optional profile photo. App preferences remain in Settings: base currency (IDR/USD), locale (`id-ID`/`en-US`), timezone (IANA, default `Asia/Jakarta`), date format, number format follows locale, week start (Mon/Sun). |
-| FR-SET-002 | P0 | Default account; PKL settings (FR-PKL-001); budget threshold display (read-only defaults; editing P2). |
+| FR-SET-002 | P0 | Default account; Survival Mode settings (FR-PKL-001); budget threshold display (read-only defaults; editing P2). |
 | FR-SET-003 | P0 | Theme: light (default) / dark neo-brutalism. |
 | FR-SET-004 | P0 | Account management: change password (P1), delete account with typed confirmation (deletes all user data). CSV export belongs to Reports (P1). |
 | FR-SET-005 | P0 | Interface language: Bahasa Indonesia (`id`) and English (`en`), independent of number/date locale, currency and timezone. New users and anonymous sessions default to Indonesian. Existing users retain English until they change it. Provide a language selector during onboarding and in Settings → App preferences, not on login or registration. Store signed-in preferences on the account and anonymous preferences in a one-year cookie; account preference wins after login and across devices. Translate all shipped UI strings, statuses, accessibility labels, help, action feedback and validation errors. Notification preferences remain P2. |
 | FR-SET-006 | P0 | Profile access: clickable avatar at the top right of every authenticated app page on mobile; avatar and name in the desktop sidebar footer. Use a default user icon when no photo is available. Users replace their photo by clicking or tapping the avatar; selecting a valid file uploads it automatically, without separate save/remove controls. Accept non-animated JPEG/PNG/WebP up to 2 MiB and 16 megapixels; normalize to 256×256 WebP without source metadata. Store photos in a private Cloudflare R2 bucket and authorize every download by session ownership. After committing a replacement, immediately delete the previous object. File removal and account deletion also retire stored photos. Persist failed cleanup and interrupted-upload cleanup for retry across restarts, using a reusable file lifecycle shared by future features. Disable uploads with a clear message when storage is unconfigured. |
 
-### Currency — FR-CUR
+### Currency - FR-CUR
 
 | ID | Pri | Requirement |
 |----|-----|-------------|
@@ -267,12 +275,13 @@ IDs are stable; acceptance criteria in §14 reference them. Priority: **P0** = M
 
 Visual specifications live in DESIGN.md; this section fixes behavior.
 
-- **Home** (`/`, Indonesian: **Beranda**): period selector in header; hero row = total balance + PKL safe-to-spend; second row = income/expense/net; then category breakdown, budgets, goals, recent transactions. Every card links to its feature page.
+- **Landing** (`/`): public product introduction led by daily spending guidance, labeled product demonstrations, feature explanations, setup steps, FAQ and registration/login links. Signed-in users see a dashboard action.
+- **Home** (`/dashboard`, Indonesian: **Beranda**): period selector in header; hero row = total balance + Survival Mode safe-to-spend; second row = income/expense/net; then category breakdown, budgets, goals, recent transactions. Every card links to its feature page.
 - **Transactions** (`/transactions`): filter bar + search; desktop table / mobile card list; row click → detail sheet; `+`/`N` → quick-add. Type segmented control (Expense / Income / Transfer) inside the form; transfer form swaps category for destination account.
 - **Accounts** (`/accounts`): card grid with balance per account; archived section collapsed; account detail = balance header + history.
 - **Budgets** (`/budgets`): month selector; overall budget hero card; category budget cards with progress bars and status chips; past months browsable.
 - **Goals** (`/goals`): goal cards with progress, contribute/withdraw actions opening a small form; goal detail shows entry history.
-- **PKL Mode** (`/pkl`): status banner; big daily-limit number; "where this number comes from" expandable breakdown listing every input; runway card with depletion date; settings shortcut.
+- **Survival Mode** (`/pkl`): selected income context, status banner, big daily-limit number, "where this number comes from" expandable breakdown listing every input, runway card with depletion date, and settings shortcut.
 - **Analytics** (`/analytics`, P1): period selector; chart grid; each chart has a data table fallback for screen readers.
 - **Calendar** (`/calendar`, P2): month grid + day panel.
 - **Bills** (`/bills`, P1): upcoming/overdue/paid tabs; mark-paid flow with "link existing / create transaction" choice.
@@ -283,7 +292,7 @@ Visual specifications live in DESIGN.md; this section fixes behavior.
 
 ## 12. Feature Priorities
 
-Framework: **P0** critical for MVP · **P1** important (Phase 2) · **P2** useful (Phase 3) · **P3** future/optional. Rationale in §31. Not everything is P0: the MVP is what a solo developer can ship and rely on during a PKL period.
+Framework: **P0** critical for MVP · **P1** important (Phase 2) · **P2** useful (Phase 3) · **P3** future/optional. Rationale in §31. Not everything is P0: the MVP is what a solo developer can ship and rely on across common income cycles.
 
 ## 13. User Stories (representative)
 
@@ -298,7 +307,7 @@ Framework: **P0** critical for MVP · **P1** important (Phase 2) · **P2** usefu
 
 ## 14. Acceptance Criteria (testable)
 
-- **AC-01 (FR-TRANS-001, §15.1):** Creating an expense of Rp12.500 stores `amountMinor = 12500`, `type = EXPENSE`, `currency = IDR` (amounts stored unsigned; direction comes from type — sign is applied by the domain layer, never stored). Creating $12.50 stores `amountMinor = 1250`. Rejects amount = 0, negative input (except refund flow), > 2 decimal places for USD, any decimals for IDR.
+- **AC-01 (FR-TRANS-001, §15.1):** Creating an expense of Rp12.500 stores `amountMinor = 12500`, `type = EXPENSE`, `currency = IDR` (amounts stored unsigned; direction comes from type - sign is applied by the domain layer, never stored). Creating $12.50 stores `amountMinor = 1250`. Rejects amount = 0, negative input (except refund flow), > 2 decimal places for USD, any decimals for IDR.
 - **AC-02 (FR-ACC-004, §15.2):** Account with initial 100.000 (IDR minor 100000), income 50000, expense 20000, transfer-out 10000, transfer-in 5000 → balance = 125000 minor. Editing the expense to 30000 → balance = 115000 everywhere (dashboard, account, PKL) without manual refresh after revalidation.
 - **AC-03 (FR-TRANS-009, §15.3):** A→B transfer of 100000 minor: A −100000, B +100000, total balance unchanged, period income unchanged, period expenses unchanged, budget spend unchanged. Source = destination rejected server-side.
 - **AC-04 (FR-BUD-006, §15.6):** Food budget 500000 minor; expenses 200000 + 200000, refund −50000, transfer 100000 → spent = 350000, utilization 70%, status `on-track`. Deleting one 200000 expense → spent = 150000. An expense dated outside the month never counts.
@@ -318,6 +327,8 @@ Framework: **P0** critical for MVP · **P1** important (Phase 2) · **P2** usefu
 - **AC-18 (FR-CAT-004):** Deleting a category referenced by ≥ 1 transaction is rejected; reassignment moves all references in one DB transaction and preserves totals.
 - **AC-19 (FR-SET-006):** Replacing a photo uploads and commits the new reference before deleting the old object; normal completion leaves one object. Upload/persistence failure retains the previous photo and cleans the new object. Failed cleanup persists for retry after restart or account deletion. Concurrent replacement never deletes the winning photo. Interrupted uploads become eligible for cleanup after a one-hour grace period.
 - **AC-20 (FR-SET-005):** A fresh browser opens Indonesian login/registration without a language selector. Onboarding and Settings → App preferences provide language selection. Choosing English during onboarding survives refresh and later login; accounts retain separate preferences. Switching language preserves money, currencies, number/date preferences, timezone and stored user text. New default category names follow the language active during signup. Both languages render all shipped pages and dialogs at 360px without horizontal overflow, hydration errors or instant-navigation errors. `<html lang>` matches the active language in the server-rendered response.
+
+- **AC-21 (FR-LAND-001/002):** Anonymous and signed-in visitors can open `/`. Anonymous visits to `/dashboard` still redirect to login, including requests with an invalid session cookie. Login and completed onboarding lead to `/dashboard`. Home links and preset/custom period filters remain within `/dashboard`. Landing demonstrations are visibly labeled and financially consistent, FAQ disclosures work with a keyboard, and both languages fit a 360px viewport.
 
 ## 15. Financial Domain Rules (normative)
 
@@ -369,7 +380,7 @@ For period `[start, end]` (inclusive calendar days in the user's timezone) and a
 
 ### 15.6 Budgets
 
-- `spent(budget) = Σ expense.amountMinor` (net of refunds) within the budget period, matching the budget's category — or all categories (including uncategorized) for overall budgets. Transfers and income excluded. Currency: budgets are base-currency; expenses in other currencies convert per §15.9 (missing rate → budget shows "N/A", not a wrong number).
+- `spent(budget) = Σ expense.amountMinor` (net of refunds) within the budget period, matching the budget's category - or all categories (including uncategorized) for overall budgets. Transfers and income excluded. Currency: budgets are base-currency; expenses in other currencies convert per §15.9 (missing rate → budget shows "N/A", not a wrong number).
 - `remaining = amount − spent` (may be negative). `utilization = spent / amount` (amount > 0 validated).
 - Status: `< 75%` on-track · `≥ 75%` warning · `≥ 90%` high · `≥ 100%` over. Constants in `lib/domain/budgets/constants.ts`.
 - Edits/deletes of transactions change spend automatically (derived). Transactions outside `[start, end]` never count. Period boundaries: monthly = calendar month in user tz; weekly = week containing the anchor date per week-start setting.
@@ -383,7 +394,7 @@ For period `[start, end]` (inclusive calendar days in the user's timezone) and a
 - Moving money to a savings-type **account** is a transfer (§15.3) and is orthogonal: it changes where money sits, not how much is reserved. UI copy must explain this ("Goals reserve money in calculations; they don't move it between accounts").
 - Completing/archiving a goal releases its reservation from PKL math; history retained.
 
-### 15.8 PKL Survival Mode formulas
+### 15.8 Survival Mode formulas
 
 All in base currency, evaluated for "today" in the user's timezone. Every function is pure and unit-tested.
 
@@ -406,8 +417,8 @@ safeToSpendToday  = dailyLimit ≠ null ? max(0, dailyLimit − spentToday) : nu
 `safeToSpendToday` is **intentionally conservative**: `available` already reflects today's spending, and subtracting `spentToday` again prevents mid-day balance drops from re-inflating the allowance. This is documented in the breakdown UI ("today's spending is subtracted from today's allowance").
 
 **Runway baseline** (first available wins):
-1. 7-day average: net expenses over the last 7 **full** days (excluding today) ÷ 7 — requires ≥ 7 days since the user's first transaction.
-2. 30-day average: same over 30 full days — requires ≥ 30 days of history.
+1. 7-day average: net expenses over the last 7 **full** days (excluding today) ÷ 7 - requires ≥ 7 days since the user's first transaction.
+2. 30-day average: same over 30 full days - requires ≥ 30 days of history.
 3. User-defined daily baseline (settings).
 4. None → runway unavailable ("Not enough data yet").
 
@@ -420,7 +431,7 @@ projectedDepletionDate = runwayDays finite ? today + runwayDays : null
 
 Edge cases: no income date → limit/safe-to-spend unavailable (never fabricated); negative available → limit 0 + critical; income date in the past → prompt to update; reserved + emergency + bills > balance → available negative → critical, breakdown shows why. Runway is labeled "estimate" in UI.
 
-**Related metrics:** `savingsRate(period) = (income − expenses) / income` when income > 0, else null (display "—"). `averageDailySpend` = same baseline chain as runway. Weekly limit (P1) = dailyLimit × 7, labeled as guidance.
+**Related metrics:** `savingsRate(period) = (income − expenses) / income` when income > 0, else null (display "-"). `averageDailySpend` = same baseline chain as runway. Weekly limit (P1) = dailyLimit × 7, labeled as guidance.
 
 ### 15.9 Multi-currency
 
@@ -428,7 +439,7 @@ Edge cases: no income date → limit/safe-to-spend unavailable (never fabricated
 - Base-currency reporting converts via `FxRate { from, to, rate Decimal(20,10), asOfDate, source: 'manual' }`. MVP: user-entered static rates in settings; conversion uses the latest stored rate for the pair (inverse derived as 1/rate at full decimal precision). No live feeds.
 - Missing rate → aggregate displays "N/A" + per-currency subtotals. Never invent, default, or hardcode a rate.
 - Cross-currency transfers (P2) store the rate and both amounts on the transaction permanently (historical preservation).
-- MVP simplification (documented): budgets, goals, PKL settings are base-currency; a user with mixed-currency accounts and no rates sees PKL figures as "N/A" with a prompt to add a rate or use single-currency accounts.
+- MVP simplification (documented): budgets, goals, and Survival Mode settings are base-currency; a user with mixed-currency accounts and no rates sees Survival Mode figures as "N/A" with a prompt to add a rate or use single-currency accounts.
 
 ### 15.10 Categories
 
@@ -451,7 +462,7 @@ Deletion/archival/reassignment per FR-CAT-004. Category kind must match transact
 - A bill is an obligation, not a ledger record. It affects balances **only** through a linked/created transaction via the mark-paid flow (FR-BILL-003), guarded by `unique(billId, dueDate)`.
 - Unpaid bills feed PKL's `upcomingBills`; paid bills never do (their effect is already in the balance via the transaction). This prevents double-counting.
 
-### 15.13 Insights (P1, rule-based — no AI)
+### 15.13 Insights (P1, rule-based - no AI)
 
 Deterministic rules over domain outputs, e.g.: category spend up > 30% vs previous period; budget projected to overspend at current pace (`spent / elapsedDays × periodDays > amount`); runway shorter than days to income; largest-transaction callout. Each insight links to the underlying data. No insight without a triggering condition.
 
@@ -467,7 +478,7 @@ Application-level JSON backup and restore were removed by product decision for t
 ### 15.16 Atomicity & consistency
 
 - Multi-record mutations (transfer creation is single-row; bill mark-paid, category reassignment, recurring confirm-with-create, goal entry + nothing else) run in `prisma.$transaction`.
-- Derived balances (§15.2) make edit/delete consistency automatic. Idempotency keys: `(recurringRuleId, occurrenceDate)`, `(billId, dueDate)`. Debt payments (P2) are explicit user actions with no auto-generation — duplicate protection comes from the payment record's own ID, not from date/amount uniqueness (two identical same-day partial payments can be legitimate).
+- Derived balances (§15.2) make edit/delete consistency automatic. Idempotency keys: `(recurringRuleId, occurrenceDate)`, `(billId, dueDate)`. Debt payments (P2) are explicit user actions with no auto-generation - duplicate protection comes from the payment record's own ID, not from date/amount uniqueness (two identical same-day partial payments can be legitimate).
 - Optimistic UI allowed only for non-financial affordances (e.g., closing a dialog); financial figures update from server results after revalidation.
 
 ## 16. Calculation Formulas
@@ -494,7 +505,7 @@ Debt 1─n DebtPayment; DebtPayment n─1 Transaction?
 
 ### 17.2 Key models (fields that carry rules)
 
-- **User**: id (cuid), email (unique), passwordHash, name, preferences (baseCurrency, locale, language (`id`/`en`), timezone, weekStart, dateFormat, theme, defaultAccountId?, nextIncomeDate?, expectedIncomeMinor?, emergencyFundMinor, dailyBaselineMinor?, onboardingCompleted). Preferences as typed columns or a validated JSON column — implementer chooses; Zod-validated either way.
+- **User**: id (cuid), email (unique), passwordHash, name, preferences (baseCurrency, locale, language (`id`/`en`), timezone, weekStart, dateFormat, theme, defaultAccountId?, nextIncomeDate?, expectedIncomeMinor?, emergencyFundMinor, dailyBaselineMinor?, onboardingCompleted). Preferences as typed columns or a validated JSON column - implementer chooses; Zod-validated either way.
 - **Account**: userId, name, type enum (CASH/BANK/EWALLET/SAVINGS/OTHER), currency, initialBalanceMinor BigInt, archivedAt?, color, icon. **No balance column.**
 - **Category**: userId, name, kind enum (INCOME/EXPENSE), icon (Lucide name), color (token key), archivedAt?, isDefault bool. Unique (userId, name, kind).
 - **Transaction**: userId, type enum (INCOME/EXPENSE/TRANSFER), amountMinor BigInt (unsigned except refunds), currency, accountId, toAccountId? (transfers), toAmountMinor?, fxRate? Decimal(20,10), categoryId? (null for transfers), description?, merchant?, notes?, transactionDate DateTime @db.Date, refundOfId?, recurringRuleId?, occurrenceDate? @db.Date, createdAt, updatedAt. Unique (recurringRuleId, occurrenceDate). Indexes: (userId, transactionDate), (accountId, transactionDate), (categoryId, transactionDate).
@@ -520,9 +531,9 @@ Every user-owned table has `userId` with FK `onDelete: Cascade` (except where Se
 
 ## 19. Authentication & Authorization
 
-- Auth.js (next-auth v5) + Prisma adapter, Credentials provider, database sessions. **Compatibility gate:** before implementation, verify Auth.js works with the installed Next.js version (currently 16.4.6 — read `node_modules/next/dist/docs/` first). If a documented incompatibility blocks it, fall back to **Better Auth** (well-maintained, Prisma support) and record the decision in AGENTS.md. No other framework without justification.
+- Auth.js (next-auth v5) + Prisma adapter, Credentials provider, database sessions. **Compatibility gate:** before implementation, verify Auth.js works with the installed Next.js version (currently 16.4.6 - read `node_modules/next/dist/docs/` first). If a documented incompatibility blocks it, fall back to **Better Auth** (well-maintained, Prisma support) and record the decision in AGENTS.md. No other framework without justification.
 - Authorization: every server action/route handler resolves the session server-side and scopes **every** query/mutation by `userId`. Client-supplied userId is never trusted. Record-level checks: fetch-by-id queries include `userId` in the `where` clause; missing → not-found (no existence leak).
-- Proxy (`proxy.ts`, Next 16 convention — not `middleware.ts`) performs optimistic session-cookie checks for redirects only; real authorization always happens in the data layer.
+- Proxy (`proxy.ts`, Next 16 convention - not `middleware.ts`) performs optimistic session-cookie checks for redirects only; real authorization always happens in the data layer.
 
 ## 20. Security Requirements
 
@@ -570,7 +581,7 @@ Route-level `loading.tsx` skeletons matching final layout (DESIGN.md §30); inli
 
 - Form errors: field-level messages from Zod, summarized at top for screen readers.
 - Server action failures: toast + preserved form input; financial mutation failure never shows success.
-- Route errors: `error.tsx` boundary with retry; `not-found.tsx` for missing/foreign records (same response for both — no existence leak).
+- Route errors: `error.tsx` boundary with retry; `not-found.tsx` for missing/foreign records (same response for both - no existence leak).
 - Offline/network: mutation failure surfaced explicitly; no silent queuing of financial writes in MVP.
 
 ## 28. Edge Cases (normative answers)
@@ -590,7 +601,7 @@ Route-level `loading.tsx` skeletons matching final layout (DESIGN.md §30); inli
 | Deleting referenced category | Blocked; archive/reassign offered (FR-CAT-004) |
 | Archived account in history | Visible in history, excluded from aggregates |
 | Timezone change | Period grouping changes; stored dates/amounts unchanged |
-| Base currency change | Existing budgets/goals/PKL settings keep their stored currency and amounts; conversion applies per §15.9; settings UI prompts the user to review them. Never silently re-denominate. |
+| Base currency change | Existing budgets/goals/Survival Mode settings keep their stored currency and amounts; conversion applies per §15.9; settings UI prompts the user to review them. Never silently re-denominate. |
 | Missing FX rate | "N/A" + per-currency subtotals, never invented |
 | Duplicate recurring confirm / bill pay | Idempotent via unique indexes |
 | Concurrent edits | Last-write-wins per record; derived balances stay consistent; no cross-record corruption (single-row mutations + transactions) |
@@ -598,20 +609,20 @@ Route-level `loading.tsx` skeletons matching final layout (DESIGN.md §30); inli
 
 ## 29. Testing Requirements
 
-- **Unit (Vitest):** every §15 formula — money parsing/formatting (AC-01/17), balance derivation (AC-02), transfer invariants (AC-03), budget math + thresholds (AC-04/05), goal ledger (AC-06), PKL full matrix (AC-07/08/09 + edge table §28), currency conversion + missing-rate behavior (AC-14), date/timezone boundaries.
-- **Integration (Vitest + test DB):** server actions with real Prisma against a test PostgreSQL — ownership isolation (AC-13), atomicity (AC-11), idempotency (AC-10), category reassignment (AC-18).
+- **Unit (Vitest):** every §15 formula - money parsing/formatting (AC-01/17), balance derivation (AC-02), transfer invariants (AC-03), budget math + thresholds (AC-04/05), goal ledger (AC-06), PKL full matrix (AC-07/08/09 + edge table §28), currency conversion + missing-rate behavior (AC-14), date/timezone boundaries.
+- **Integration (Vitest + test DB):** server actions with real Prisma against a test PostgreSQL - ownership isolation (AC-13), atomicity (AC-11), idempotency (AC-10), category reassignment (AC-18).
 - **E2E (Playwright):** J1 onboarding, J2 quick-add (mobile viewport), J5 transfer, budget warning flow, keyboard shortcut guard (AC-15), 360px overflow check (AC-16).
 - Financial domain modules: statement coverage ≥ 90% enforced in CI config. No PR merges with failing tests. Never fabricate results (AGENTS.md).
 
 ## 30. MVP Definition (P0)
 
-Ship-ready scope: auth + onboarding · accounts (multi, archive, default) · categories (defaults + management) · transactions (CRUD, quick-add, filters/search/pagination, transfers same-currency, refunds) · dashboard · budgets (overall + category monthly, thresholds) · savings goals (logical model) · PKL Survival Mode (full §15.8) · settings (core + PKL) · IDR/USD formatting + manual FX + N/A behavior · responsive mobile/desktop · neo-brutalism design system · test suite per §29.
+Ship-ready scope: auth + onboarding · accounts (multi, archive, default) · categories (defaults + management) · transactions (CRUD, quick-add, filters/search/pagination, transfers same-currency, refunds) · dashboard · budgets (overall + category monthly, thresholds) · savings goals (logical model) · Survival Mode (full §15.8, four selectable contexts) · settings (core + Survival Mode) · IDR/USD formatting + manual FX + N/A behavior · responsive mobile/desktop · neo-brutalism design system · test suite per §29.
 
-**MVP excludes:** recurring, bills, analytics page, calendar, debts, reports page/CSV, weekly budgets, dark theme polish beyond token swap. Indonesian and English interface switching is included by product decision on 2026-11-28. (Dashboard PKL card works without bills — `upcomingBills = 0` until bills ship; formula unchanged.)
+**MVP excludes:** recurring, bills, analytics page, calendar, debts, reports page/CSV, weekly budgets, dark theme polish beyond token swap. Indonesian and English interface switching is included by product decision on 2026-11-28. (Dashboard Survival Mode card works without bills — `upcomingBills = 0` until bills ship; formula unchanged.)
 
 ## 31. Release Phases
 
-- **Phase 1 — MVP (P0):** §30. Target: usable daily during a PKL period. Milestones: M1 foundation (design tokens, auth, DB, layout) → M2 money core (accounts, categories, transactions, balances + tests) → M3 control (dashboard, budgets, goals) → M4 PKL mode → M5 mobile/a11y hardening.
+- **Phase 1 — MVP (P0):** §30. Target: usable daily across allowance, internship, salary, and irregular-income cycles. Milestones: M1 foundation (design tokens, auth, DB, layout) → M2 money core (accounts, categories, transactions, balances + tests) → M3 control (dashboard, budgets, goals) → M4 Survival Mode → M5 mobile/a11y hardening.
 - **Phase 2 (P1):** recurring (confirm mode), bills + PKL integration, analytics page, reports + CSV, weekly budgets, password change, insights, TanStack table.
 - **Phase 3 (P2):** debts, calendar, XLSX/PDF, cross-currency transfers, auto-post recurring, balance trends, custom budgets, notification preferences, password reset email.
 - **Future (P3, deliberately deferred):** AI assistant, receipt OCR, live FX, bank sync/auto-import, investments, shared accounts, social, gamification, budget rollover, push notifications. **Reasoning:** each adds external dependencies, cost, or correctness risk disproportionate to the core survival-budgeting problem; solo-developer maintenance budget is the binding constraint.
@@ -624,7 +635,7 @@ Ship-ready scope: auth + onboarding · accounts (multi, archive, default) · cat
 | Next 16 breaking changes vs agent training data | Wrong APIs | Mandatory read of bundled docs (AGENTS.md) |
 | Float money bugs | Silent corruption | BigInt minor units + invariant tests, lint rule against float money |
 | Derived-balance query cost at scale | Slow dashboard | Indexed aggregates; MVP data volumes small (≤ 10^5 rows/user); materialization path documented (§15.2) |
-| PKL formula misinterpretation | User distrust | Expandable breakdown UI + pinned unit tests |
+| Survival formula misinterpretation | User distrust | Expandable breakdown UI + pinned unit tests |
 | Scope creep (12 nav items) | Never ships | Phase gates §31; MVP nav subset (DESIGN.md §17) |
 | Solo-dev bus factor | Stalled project | Docs as source of truth; small milestones |
 
@@ -636,7 +647,7 @@ Ship-ready scope: auth + onboarding · accounts (multi, archive, default) · cat
 - A4: Users enter their own data; no migration from other apps in MVP (CSV import is P3).
 - A5: IDR has no fractional unit in this product (sen excluded by design).
 - A6: Email delivery infrastructure not available at MVP → no email verification/reset until P2.
-- A7: "PKL" = Indonesian student internship; the mode is generic to any fixed-income cycle.
+- A7: "PKL" = Indonesian student internship; Survival Mode also supports monthly allowance, monthly salary, and irregular-income contexts using shared formulas.
 - A8: Expected income amount is informational only; it never enters balance math until recorded as a transaction.
 
 ## 34. Success Metrics
@@ -645,4 +656,4 @@ Ship-ready scope: auth + onboarding · accounts (multi, archive, default) · cat
 - Speed: median quick-add completion < 10s (E2E-timed flow).
 - Retention proxy: ≥ 15 recorded transactions/user/month among active users.
 - Correctness: zero balance-invariant failures in test suite and manual ledger audits; zero cross-user access incidents.
-- PKL usefulness: safe-to-spend visible on dashboard first paint; user can explain the number via breakdown (usability check).
+- Survival Mode usefulness: safe-to-spend visible on dashboard first paint; user can explain the number via breakdown (usability check).

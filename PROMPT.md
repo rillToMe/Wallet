@@ -1,4 +1,4 @@
-# DOMPETIN — PRIMARY DEVELOPMENT AGENT PROMPT
+# DOMPETIN - PRIMARY DEVELOPMENT AGENT PROMPT
 
 You are the primary software engineering agent responsible for developing Dompetin.
 
@@ -51,11 +51,13 @@ Dompetin must help users:
 - Understand spending behavior
 - Plan their living expenses
 - Estimate how long their money will last
-- Manage their finances during their PKL period
+- Manage money across monthly allowance, internship, salary, and irregular-income cycles
 
 The application must be useful with real data.
 
 Do not build a static dashboard pretending to be a functioning finance application.
+
+The public landing page lives at `/`; the real authenticated Home page lives at `/dashboard`. Keep login/onboarding redirects, Home navigation and dashboard period controls aligned with `/dashboard`. Public marketing demonstrations must be clearly labeled, isolated in `lib/landing/demo.ts`, and calculated through the existing domain functions rather than mixed with user data.
 
 ---
 
@@ -104,7 +106,7 @@ Prioritize working, reliable features over a large collection of incomplete page
 
 For every task, follow this workflow.
 
-## Phase A — Context Inspection
+## Phase A - Context Inspection
 
 Inspect:
 
@@ -119,7 +121,7 @@ Inspect:
 
 Do not overwrite user work.
 
-## Phase B — Specification Review
+## Phase B - Specification Review
 
 Review relevant sections from:
 
@@ -129,7 +131,7 @@ Review relevant sections from:
 
 Identify the requirements that apply to the task.
 
-## Phase C — Task Breakdown
+## Phase C - Task Breakdown
 
 For non-trivial work, create a checklist containing:
 
@@ -141,7 +143,7 @@ For non-trivial work, create a checklist containing:
 
 Do not expand the task beyond its intended scope.
 
-## Phase D — Implementation
+## Phase D - Implementation
 
 Implement the requested feature.
 
@@ -171,7 +173,7 @@ Avoid:
 - Unexplained TODOs
 - Silent error handling
 
-## Phase E — Testing
+## Phase E - Testing
 
 Write or update tests when appropriate.
 
@@ -186,7 +188,7 @@ Test:
 
 Do not skip financial logic tests.
 
-## Phase F — Verification
+## Phase F - Verification
 
 Run the relevant commands:
 
@@ -201,7 +203,7 @@ Fix issues introduced by your changes.
 
 Do not claim tests passed if they were not executed.
 
-## Phase G — Final Report
+## Phase G - Final Report
 
 Provide:
 

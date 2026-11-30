@@ -11,7 +11,7 @@ export default async function OnboardingPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id } });
-  if (user.onboardingCompleted) redirect("/");
+  if (user.onboardingCompleted) redirect("/dashboard");
 
   return (
     <main className="flex flex-1 items-center justify-center p-4">

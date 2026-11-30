@@ -8,6 +8,6 @@ export default async function NotFound() {
     <SearchX className="size-12" aria-hidden />
     <h1 className="font-display text-3xl font-bold">{t("Nothing here")}</h1>
     <p>{t("This page could not be found.")}</p>
-    <Link href="/" className="inline-flex min-h-11 items-center rounded-sm border-2 border-border bg-primary px-4 font-bold shadow-md">{t("Back to dashboard")}</Link>
+    <Link href="/dashboard" className="inline-flex min-h-11 items-center rounded-sm border-2 border-border bg-primary px-4 font-bold shadow-md">{t("Back to dashboard")}</Link>
   </main>;
 }
